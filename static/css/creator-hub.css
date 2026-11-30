@@ -537,3 +537,20 @@
     .soundboard-grid { grid-template-columns: repeat(2, 1fr); }
     .clips-grid { grid-template-columns: 1fr; }
 }
+
+/* Infinite scroll & Drive CTA extensions */
+.hub-loading-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: #7c3aed;
+    font-weight: 600;
+    grid-column: 1 / -1;
+}
+
+.drive-hero-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(37,99,235,0.4) !important;
+}
