@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Instagram Reels & Video Downloader | VidSavor</title>
 <meta name="description" content="Download Instagram Reels, Stories, Photos, and Audio in Full HD 1080p. 100% Free, No Watermark, No Login required. Save Instagram videos to iPhone and Android camera roll.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <!-- Google Search Console & Bing Webmaster Verification -->
-<meta name="google-site-verification" content="GSC_VERIFICATION_PLACEHOLDER">
+<!-- <meta name="google-site-verification" content="YOUR_GOOGLE_SEARCH_CONSOLE_CODE"> -->
 <meta name="theme-color" content="#121317">
 <meta name="author" content="VidSavor">
 <link rel="canonical" href="https://www.vidsavor.com/instagram">
@@ -160,6 +160,28 @@
         }
       }
       ]
+    }
+  ]
+}
+</script>
+
+<!-- Breadcrumb Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.vidsavor.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Instagram Downloader",
+      "item": "https://www.vidsavor.com/instagram"
     }
   ]
 }
@@ -361,6 +383,21 @@
     <canvas id="antigravityCanvas" class="hero-particles-canvas"></canvas>
 
     <div class="hero-content">
+        <!-- Breadcrumb Navigation -->
+        <nav class="breadcrumb-container" aria-label="Breadcrumb" style="margin-bottom:16px;">
+            <ol class="breadcrumb-list" itemscope itemtype="https://schema.org/BreadcrumbList" style="list-style:none; padding:0; margin:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#64748b;">
+                <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                    <a itemprop="item" href="/" style="color:#475569; text-decoration:none;"><span itemprop="name"><i class="fa-solid fa-house"></i> Home</span></a>
+                    <meta itemprop="position" content="1" />
+                </li>
+                <li style="font-size:10px; color:#cbd5e1;"><i class="fa-solid fa-chevron-right"></i></li>
+                <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                    <span itemprop="name" style="color:#0f172a; font-weight:600;">Instagram Downloader</span>
+                    <meta itemprop="position" content="2" />
+                </li>
+            </ol>
+        </nav>
+
         <div class="badge">
             <i class="fa-solid fa-shield-heart"></i>
             100% Free • Instagram Reels & Stories • 1080p HD

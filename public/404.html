@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Not Found (404) | VidSavor</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/assets/favicon-16x16.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@8..144,-10..0,25..150,400..800,0..100&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css?v=4.6">
+<style>
+.error-hero {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 20px;
+}
+.error-code {
+    font-size: clamp(5rem, 12vw, 8rem);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+}
+.error-title {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 16px;
+}
+.error-desc {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    max-width: 520px;
+    margin: 0 auto 32px;
+    line-height: 1.6;
+}
+.error-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.error-btn-primary {
+    background: #111827;
+    color: #ffffff;
+    padding: 12px 28px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.2s ease;
+}
+.error-btn-primary:hover {
+    transform: translateY(-2px);
+    color: #ffffff;
+}
+.error-btn-secondary {
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-main);
+    padding: 12px 28px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.error-links-grid {
+    margin-top: 48px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 700px;
+}
+.error-link-pill {
+    padding: 8px 16px;
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.error-link-pill:hover {
+    border-color: #7c3aed;
+    color: #7c3aed;
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <a href="/" class="logo-container" aria-label="VidSavor Home">
+            <img src="/static/assets/vidsavor-icon.png" class="logo-icon-img" alt="VidSavor" width="36" height="36">
+            <div class="logo-text">
+                <span class="logo-name">VidSavor</span>
+                <span class="logo-badge">Fast &amp; Free</span>
+            </div>
+        </a>
+    </div>
+</header>
+
+<main class="error-hero">
+    <div class="error-code">404</div>
+    <h1 class="error-title">Page Not Found</h1>
+    <p class="error-desc">
+        The link you followed might be broken, or the page may have been moved or removed.
+    </p>
+    <div class="error-actions">
+        <a href="/" class="error-btn-primary"><i class="fa-solid fa-house"></i> Go to Homepage</a>
+        <a href="/faq" class="error-btn-secondary"><i class="fa-solid fa-circle-question"></i> Help &amp; FAQ</a>
+    </div>
+
+    <div class="error-links-grid">
+        <a href="/instagram" class="error-link-pill"><i class="fa-brands fa-instagram"></i> Instagram Reels</a>
+        <a href="/youtube" class="error-link-pill"><i class="fa-brands fa-youtube"></i> YouTube 4K &amp; MP3</a>
+        <a href="/tiktok" class="error-link-pill"><i class="fa-brands fa-tiktok"></i> TikTok HD</a>
+        <a href="/sound-effects" class="error-link-pill"><i class="fa-solid fa-wind"></i> 100+ Sound Effects</a>
+        <a href="/meme-clips" class="error-link-pill"><i class="fa-solid fa-video"></i> Viral Meme Clips</a>
+        <a href="/meme-sounds" class="error-link-pill"><i class="fa-solid fa-volume-high"></i> Meme Soundboard</a>
+    </div>
+</main>
+
+<footer style="margin-top:auto; padding:30px 20px; text-align:center; color:#94a3b8; font-size:13px; border-top:1px solid #e2e8f0;">
+    &copy; 2026 VidSavor. Built by Laxman A. Sapkota. All rights reserved.
+</footer>
+
+</body>
+</html>

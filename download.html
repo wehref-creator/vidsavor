@@ -9,7 +9,7 @@
 <meta name="description" content="Download VidSavor across all your devices: Chrome/Edge Web Extension for 1-click downloads, Android App with native Share Sheet integration, and iOS Apple Shortcut. 100% Free.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <!-- Google Search Console & Bing Webmaster Verification -->
-<meta name="google-site-verification" content="GSC_VERIFICATION_PLACEHOLDER">
+<!-- <meta name="google-site-verification" content="YOUR_GOOGLE_SEARCH_CONSOLE_CODE"> -->
 <meta name="theme-color" content="#121317">
 <meta name="author" content="VidSavor">
 <link rel="canonical" href="https://www.vidsavor.com/download" />
@@ -46,6 +46,28 @@
 
 <!-- VidSavor Stylesheet -->
 <link rel="stylesheet" href="/static/css/style.css?v=4.6">
+
+<!-- Breadcrumb Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.vidsavor.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Download Apps & Extensions",
+      "item": "https://www.vidsavor.com/download"
+    }
+  ]
+}
+</script>
 </head>
 
 <body style="background: #ffffff; color: #111827;">
@@ -359,6 +381,21 @@
 
 <!-- MAIN GOOGLE ANTIGRAVITY DOWNLOAD VIEW -->
 <main class="agy-download-wrapper">
+        <!-- Breadcrumb Navigation -->
+        <nav class="breadcrumb-container" aria-label="Breadcrumb" style="margin-bottom:16px;">
+            <ol class="breadcrumb-list" itemscope itemtype="https://schema.org/BreadcrumbList" style="list-style:none; padding:0; margin:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#64748b;">
+                <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                    <a itemprop="item" href="/" style="color:#475569; text-decoration:none;"><span itemprop="name"><i class="fa-solid fa-house"></i> Home</span></a>
+                    <meta itemprop="position" content="1" />
+                </li>
+                <li style="font-size:10px; color:#cbd5e1;"><i class="fa-solid fa-chevron-right"></i></li>
+                <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                    <span itemprop="name" style="color:#0f172a; font-weight:600;">Download Apps & Extensions</span>
+                    <meta itemprop="position" content="2" />
+                </li>
+            </ol>
+        </nav>
+
 
     <!-- Top Header Row -->
     <div class="agy-dl-header">

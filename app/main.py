@@ -741,23 +741,27 @@ def health():
 # Page Routes for SEO and Multi-Platform Support
 def get_page_path(filename: str):
     root_file = os.path.join(BASE_DIR, filename)
-    if os.path.exists(root_file):
+    if os.path.exists(root_file) and os.path.isfile(root_file):
         return root_file
     static_file = os.path.join(STATIC_DIR, filename)
-    if os.path.exists(static_file):
+    if os.path.exists(static_file) and os.path.isfile(static_file):
         return static_file
-    return os.path.join(BASE_DIR, "index.html")
+    return None
 
 def serve_html_file(filename: str):
     path = get_page_path(filename)
-    if os.path.exists(path):
+    if path and os.path.exists(path):
         for enc in ("utf-8", "utf-8-sig", "latin-1"):
             try:
                 with open(path, "r", encoding=enc, errors="replace") as f:
                     return HTMLResponse(content=f.read(), status_code=200)
             except Exception:
                 continue
-    return HTMLResponse(content="<h1>Page Not Found</h1>", status_code=404)
+    p_404 = os.path.join(BASE_DIR, "404.html")
+    if os.path.exists(p_404):
+        with open(p_404, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), status_code=404)
+    return HTMLResponse(content="<h1>404 Not Found</h1>", status_code=404)
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_home():
@@ -977,5 +981,9 @@ async def universal_catch_all(catch_all: str, request: Request):
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'}
                 )
 
-    # Default fallback to home
-    return serve_html_file("index.html")
+    # Default fallback to real HTTP 404 for non-existent pages (eliminates Soft 404 penalty)
+    p_404 = os.path.join(BASE_DIR, "404.html")
+    if os.path.exists(p_404):
+        with open(p_404, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), status_code=404)
+    return HTMLResponse(content="<h1>404 Not Found</h1>", status_code=404)

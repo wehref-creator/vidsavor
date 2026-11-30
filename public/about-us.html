@@ -1,0 +1,526 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>About Us | Meet Laxman A. Sapkota - Founder & Developer of VidSavor</title>
+<meta name="description" content="Discover the story and vision behind VidSavor. Created by Full-Stack Engineer Laxman A. Sapkota to deliver the fastest, cleanest, and 100% ad-free social media downloader for creators worldwide.">
+<meta name="robots" content="index, follow">
+<!-- Google Search Console & Bing Webmaster Verification -->
+<!-- <meta name="google-site-verification" content="YOUR_GOOGLE_SEARCH_CONSOLE_CODE"> -->
+<link rel="canonical" href="https://www.vidsavor.com/about-us">
+
+<!-- OpenGraph & Twitter -->
+<meta property="og:type" content="profile">
+<meta property="og:title" content="About Us | Meet Laxman A. Sapkota - Founder of VidSavor">
+<meta property="og:description" content="The story, mission, and technical architecture behind VidSavor by lead architect Laxman A. Sapkota.">
+<meta property="og:site_name" content="VidSavor">
+<meta property="og:image" content="https://www.vidsavor.com/static/assets/og-image.png">
+<meta property="og:image:secure_url" content="https://www.vidsavor.com/static/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="VidSavor - Fast & HD Online Video Downloader">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.vidsavor.com/static/assets/og-image.png">
+<meta name="twitter:image:alt" content="VidSavor - Fast & HD Online Video Downloader">
+<meta property="og:url" content="https://www.vidsavor.com/about-us">
+
+<!-- Favicon & Touch Icons -->
+<link rel="icon" type="image/png" sizes="32x32" href="/static/assets/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/assets/favicon-16x16.png">
+<link rel="icon" type="image/png" href="/static/assets/vidsavor-favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@8..144,-10..0,25..150,400..800,0..100&family=Google+Sans+Code:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<link rel="stylesheet" href="/static/css/style.css?v=4.5">
+
+<!-- Structured Person & Organization Schema (GEO / AEO) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://www.vidsavor.com/#founder",
+      "name": "Laxman A. Sapkota",
+      "jobTitle": "Founder & Lead Developer",
+      "image": "https://www.vidsavor.com/static/assets/laxman-sapkota.jpeg",
+      "sameAs": [
+        "https://github.com/wehref-creator",
+        "https://grapweb.com/about/"
+      ],
+      "knowsAbout": ["Full-Stack Engineering", "Web Architecture", "Media Processing Systems", "Privacy Systems"]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://www.vidsavor.com/#organization",
+      "name": "VidSavor",
+      "url": "https://www.vidsavor.com/",
+      "founder": { "@id": "https://www.vidsavor.com/#founder" },
+      "logo": "https://www.vidsavor.com/static/assets/vidsavor-icon.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.vidsavor.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About Us",
+          "item": "https://www.vidsavor.com/about-us"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+.about-hero-wrap {
+    padding: 70px 6% 40px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 20%, rgba(124, 58, 237, 0.08) 0%, transparent 70%);
+}
+.about-card-founder {
+    max-width: 960px;
+    margin: 30px auto;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 28px;
+    padding: 40px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.06);
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    align-items: center;
+    text-align: left;
+}
+.founder-photo-wrap {
+    text-align: center;
+}
+.founder-img {
+    width: 240px;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 24px;
+    box-shadow: 0 16px 36px rgba(124, 58, 237, 0.2);
+    border: 4px solid #ffffff;
+}
+.founder-badge-role {
+    display: inline-block;
+    margin-top: 14px;
+    background: #f5f3ff;
+    color: #7c3aed;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    border: 1px solid #ddd6fe;
+}
+.mission-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    max-width: 1040px;
+    margin: 40px auto;
+}
+.mission-card {
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    border-radius: 22px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+    text-align: left;
+    transition: transform 0.2s ease;
+}
+.mission-card:hover {
+    transform: translateY(-4px);
+}
+.mission-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+@media (max-width: 800px) {
+    .about-card-founder {
+        grid-template-columns: 1fr;
+        padding: 24px;
+        text-align: center;
+    }
+    .founder-photo-wrap {
+        margin-bottom: 20px;
+    }
+    .about-hero-wrap {
+        padding: 40px 16px 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER (Google Antigravity Style) -->
+<header>
+    <div class="header-left">
+        <a href="/" class="logo-container" aria-label="VidSavor Home">
+            <img src="/static/assets/vidsavor-icon.png" class="logo-icon-img" alt="VidSavor" width="36" height="36">
+            <div class="logo-text">
+                VidSavor<span class="logo-domain">.com</span>
+            </div>
+        </a>
+
+        <!-- ANTIGRAVITY DROP DOWN NAV -->
+        <nav class="antigravity-nav" aria-label="Main Navigation">
+            <!-- Menu 1: All Platforms -->
+            <div class="antigravity-dropdown-wrapper">
+                <button type="button" class="antigravity-nav-btn" aria-haspopup="true">
+                    <span>All Platforms</span>
+                    <i class="fa-solid fa-chevron-down caret-icon"></i>
+                </button>
+                <div class="antigravity-mega-menu">
+                    <div class="agy-teaser-col">
+                        <div>
+                            <div class="agy-teaser-title">Explore our supported platforms</div>
+                            <div class="agy-teaser-desc">Download videos, reels, photos & audio in original HD without watermarks or login.</div>
+                        </div>
+                        <a href="#supportedPlatforms" class="agy-teaser-btn">
+                            <span>See Overview</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="agy-list-col">
+                        <div class="agy-list-header">Platforms</div>
+                        <a href="/instagram" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#e1306c; background:#fdf2f8;"><i class="fa-brands fa-instagram"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Instagram Downloader</span>
+                                <span class="agy-item-desc">Reels, Stories, Photos & Carousels</span>
+                            </div>
+                        </a>
+                        <a href="/youtube" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#ff0000; background:#fef2f2;"><i class="fa-brands fa-youtube"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">YouTube Downloader</span>
+                                <span class="agy-item-desc">4K Videos, Shorts & 320k MP3 Audio</span>
+                            </div>
+                        </a>
+                        <a href="/tiktok" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#000000; background:#f3f4f6;"><i class="fa-brands fa-tiktok"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">TikTok Downloader</span>
+                                <span class="agy-item-desc">HD Videos with No Watermark & Sound</span>
+                            </div>
+                        </a>
+                        <a href="/facebook" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#1877f2; background:#eff6ff;"><i class="fa-brands fa-facebook"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Facebook Downloader</span>
+                                <span class="agy-item-desc">Public Videos, Watch & HD Reels</span>
+                            </div>
+                        </a>
+                        <a href="/twitter" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#0f172a; background:#f1f5f9;"><i class="fa-brands fa-x-twitter"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Twitter / X Downloader</span>
+                                <span class="agy-item-desc">Clips, Videos, Photos & GIFs</span>
+                            </div>
+                        </a>
+                        <a href="/pinterest" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#e60023; background:#fef2f2;"><i class="fa-brands fa-pinterest"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Pinterest Downloader</span>
+                                <span class="agy-item-desc">Pins, Aesthetic Images & MP4</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu 2: Resources -->
+            <div class="antigravity-dropdown-wrapper">
+                <button type="button" class="antigravity-nav-btn" aria-haspopup="true">
+                    <span>Resources</span>
+                    <i class="fa-solid fa-chevron-down caret-icon"></i>
+                </button>
+                <div class="antigravity-mega-menu resources-menu">
+                    <div class="agy-teaser-col">
+                        <div>
+                            <div class="agy-teaser-title">Helpful Resources</div>
+                            <div class="agy-teaser-desc">Guides, creator documentation, FAQs, and developer mission by Laxman A. Sapkota.</div>
+                        </div>
+                        <a href="/about-us" class="agy-teaser-btn">
+                            <span>Our Story</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="agy-list-col">
+                        <div class="agy-list-header">Navigation</div>
+                        <a href="/blog" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#7c3aed; background:#f5f3ff;"><i class="fa-solid fa-newspaper"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Blog & Tutorials</span>
+                                <span class="agy-item-desc">Tips on saving reels, 4K & MP3</span>
+                            </div>
+                        </a>
+                        <a href="/about-us" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#2563eb; background:#eff6ff;"><i class="fa-solid fa-user-astronaut"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">About Us</span>
+                                <span class="agy-item-desc">Meet Laxman A. Sapkota & Vision</span>
+                            </div>
+                        </a>
+                        <a href="/faq" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#059669; background:#ecfdf5;"><i class="fa-solid fa-circle-question"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Help & FAQ</span>
+                                <span class="agy-item-desc">Frequently asked questions & guides</span>
+                            </div>
+                        </a>
+                        <a href="/contact-us" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#d97706; background:#fffbeb;"><i class="fa-solid fa-envelope"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Contact Us</span>
+                                <span class="agy-item-desc">Support & partnership inquiries</span>
+                            </div>
+                        </a>
+                        <a href="/dmca-policy" class="agy-menu-item">
+                            <div class="agy-item-icon" style="color:#dc2626; background:#fef2f2;"><i class="fa-solid fa-scale-balanced"></i></div>
+                            <div class="agy-item-content">
+                                <span class="agy-item-title">Copyright & DMCA</span>
+                                <span class="agy-item-desc">Fair use policies & takedown notices</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Menu Download Hub CTA -->
+            <div class="mobile-nav-download-item">
+                <a href="/download" class="mobile-download-cta-btn">
+                    <div class="mobile-download-btn-inner">
+                        <div class="mobile-dl-icon-badge">
+                            <i class="fa-solid fa-download"></i>
+                        </div>
+                        <div class="mobile-dl-text-wrap">
+                            <span class="mobile-dl-primary-text">Download Apps</span>
+                            <span class="mobile-dl-secondary-text">Extension, Android APK &amp; iOS</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-arrow-right mobile-dl-arrow"></i>
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Header Actions (Antigravity Style) -->
+        <!-- Header Actions (Exact Antigravity Style) -->
+    <div class="header-actions">
+        <span class="antigravity-badge-free"><i class="fa-solid fa-circle-check"></i> 100% Free</span>
+        <a href="/download" class="antigravity-pill-btn" style="background:#111827; color:#ffffff !important; font-weight:700;">
+            <span>Download</span>
+            <i class="fa-solid fa-download"></i>
+        </a>
+        <div class="lang-selector-wrapper">
+            <button type="button" class="lang-selector-btn" id="langSelectorBtn" aria-label="Select Language">
+                <i class="fa-solid fa-globe"></i>
+                <span id="currentLangCode">EN</span>
+                <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>
+            </button>
+            <div class="lang-dropdown-menu" id="langDropdownMenu">
+                <div class="lang-option active" data-code="EN"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">English (United States)</span></div><span class="lang-code-tag">EN</span></div>
+                <div class="lang-option" data-code="ID"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Bahasa Indonesia</span></div><span class="lang-code-tag">ID</span></div>
+                <div class="lang-option" data-code="DE"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Deutsch (Deutschland)</span></div><span class="lang-code-tag">DE</span></div>
+                <div class="lang-option" data-code="ES"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Español (España)</span></div><span class="lang-code-tag">ES</span></div>
+                <div class="lang-option" data-code="FR"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Français (France)</span></div><span class="lang-code-tag">FR</span></div>
+                <div class="lang-option" data-code="IT"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Italiano (Italia)</span></div><span class="lang-code-tag">IT</span></div>
+                <div class="lang-option" data-code="PT"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Português (Brasil)</span></div><span class="lang-code-tag">PT</span></div>
+                <div class="lang-option" data-code="TR"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Türkçe (Türkiye)</span></div><span class="lang-code-tag">TR</span></div>
+                <div class="lang-option" data-code="RU"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">Русский (Россия)</span></div><span class="lang-code-tag">RU</span></div>
+                <div class="lang-option" data-code="HI"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">हिन्दी (भारत)</span></div><span class="lang-code-tag">HI</span></div>
+                <div class="lang-option" data-code="JA"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">日本語 (日本)</span></div><span class="lang-code-tag">JA</span></div>
+                <div class="lang-option" data-code="KO"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">한국어 (대한민국)</span></div><span class="lang-code-tag">KO</span></div>
+                <div class="lang-option" data-code="ZH"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">中文 (简体)</span></div><span class="lang-code-tag">ZH</span></div>
+                <div class="lang-option" data-code="AR"><div class="lang-left"><i class="fa-solid fa-check lang-check-icon"></i><span class="lang-name">العربية</span></div><span class="lang-code-tag">AR</span></div>
+            </div>
+        </div>
+        <button type="button" class="mobile-menu-toggle" onclick="toggleMobileNav()" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+</header>
+
+<section class="about-hero-wrap">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumb-container" aria-label="Breadcrumb" style="margin-bottom:24px;">
+        <ol class="breadcrumb-list" itemscope itemtype="https://schema.org/BreadcrumbList" style="list-style:none; padding:0; margin:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#64748b;">
+            <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                <a itemprop="item" href="/" style="color:#475569; text-decoration:none;"><span itemprop="name"><i class="fa-solid fa-house"></i> Home</span></a>
+                <meta itemprop="position" content="1" />
+            </li>
+            <li style="font-size:10px; color:#cbd5e1;"><i class="fa-solid fa-chevron-right"></i></li>
+            <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                <span itemprop="name" style="color:#0f172a; font-weight:600;">About Us</span>
+                <meta itemprop="position" content="2" />
+            </li>
+        </ol>
+    </nav>
+
+    <div class="badge"><i class="fa-solid fa-sparkles"></i> The Person & Vision Behind VidSavor</div>
+    <h1 style="font-size: 42px; font-weight: 800; letter-spacing: -1px; margin-bottom: 16px;">
+        Building the Fastest, Cleanest Media Suite for Creators Worldwide
+    </h1>
+    <p style="max-width: 720px; margin: 0 auto; color: #64748b; font-size: 16.5px; line-height: 1.7;">
+        I created VidSavor to eliminate slow, ad-ridden video tools with a sleek, private, and 100% free web utility that puts user experience and clean engineering first.
+    </p>
+
+    <!-- Founder Card -->
+    <div class="about-card-founder">
+        <div class="founder-photo-wrap">
+            <img src="/static/assets/laxman-sapkota.jpeg" alt="Laxman A. Sapkota - Founder & Lead Developer of VidSavor" class="founder-img" loading="eager">
+            <div style="margin-top:14px;">
+                <span class="founder-badge-role"><i class="fa-solid fa-code"></i> Full-Stack Engineer</span>
+            </div>
+            <div style="margin-top:10px;">
+                <a href="https://github.com/wehref-creator" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; color:#475569; font-size:13px; font-weight:600; text-decoration:none; padding:4px 10px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0;">
+                    <i class="fa-brands fa-github" style="font-size:15px; color:#0f172a;"></i> github.com/wehref-creator
+                </a>
+            </div>
+        </div>
+        <div>
+            <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #7c3aed; margin-bottom: 6px;">
+                Founder & Lead Architect
+            </div>
+            <h2 style="font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 14px;">
+                Laxman A. Sapkota
+            </h2>
+            <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 16px;">
+                Hello! I'm <strong>Laxman A. Sapkota</strong>. Welcome to VidSavor — a platform I personally architected, coded, and maintain from the ground up.
+            </p>
+            <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 16px;">
+                My journey creating VidSavor began out of sheer frustration with existing video downloaders. Every time I needed to save a reel, research video, or educational clip, I was bombarded with deceptive "Download" buttons, malware warnings, intrusive popups, and artificial speed limits. I knew creators, researchers, editors, and everyday internet users deserved far better.
+            </p>
+            <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 20px;">
+                I set out to engineer a modern, elegant, and blazing-fast media tool that respects your privacy: <strong>no forced registrations, zero tracking, no file storage on our servers, and zero paywalls</strong>. Today, VidSavor provides instant downloads for Instagram, YouTube, TikTok, Facebook, Twitter (X), and Pinterest.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <span class="media-meta-badge"><i class="fa-solid fa-bolt" style="color:#7c3aed;"></i> High-Performance Systems</span>
+                <span class="media-meta-badge"><i class="fa-solid fa-shield-halved" style="color:#059669;"></i> Zero-Log Privacy</span>
+                <span class="media-meta-badge"><i class="fa-solid fa-code" style="color:#2563eb;"></i> Full-Stack Engineering</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mission & Core Direction -->
+    <div style="margin-top: 60px;">
+        <h2 style="font-size: 32px; font-weight: 800; color: #0f172a; margin-bottom: 12px;">Purpose & Core Direction</h2>
+        <p style="color: #64748b; font-size: 16px;">Every line of code in VidSavor is guided by three foundational commitments.</p>
+
+        <div class="mission-grid">
+            <div class="mission-card">
+                <div class="mission-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fa-solid fa-bullseye"></i></div>
+                <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 10px; color:#0f172a;">My Mission</h3>
+                <p style="color:#64748b; font-size: 14.5px; line-height: 1.65;">
+                    To democratize high-resolution media extraction for creators, students, and everyday users. I eliminate digital friction by engineering instant, reliable, and completely free web utilities that make accessing public media safe and effortless.
+                </p>
+            </div>
+
+            <div class="mission-card">
+                <div class="mission-icon" style="background:#eff6ff; color:#2563eb;"><i class="fa-solid fa-compass"></i></div>
+                <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 10px; color:#0f172a;">My Vision</h3>
+                <p style="color:#64748b; font-size: 14.5px; line-height: 1.65;">
+                    To establish VidSavor as the most trusted creator productivity tool worldwide. Beyond fast media downloads, I am actively building audio extractors, high-bitrate converters, and multimedia tools inside a clean, distraction-free interface.
+                </p>
+            </div>
+
+            <div class="mission-card">
+                <div class="mission-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-gauge-high"></i></div>
+                <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 10px; color:#0f172a;">My Aim</h3>
+                <p style="color:#64748b; font-size: 14.5px; line-height: 1.65;">
+                    Uncompromised excellence: sub-second processing speeds, 100% free accessibility without paywalls, true zero-log privacy, and dependable uptime across all supported platforms.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer-antigravity-layout">
+    <div class="footer-top-grid">
+        <div class="footer-hero-col">
+            <h2 class="footer-title">Experience VidSavor</h2>
+            <p class="footer-sub">
+                Download high-definition videos, reels, photos & audio instantly from all major platforms without limits, watermarks, or ads.
+            </p>
+        </div>
+
+        <div class="footer-nav-col">
+            <span class="caption">Platforms</span>
+            <a href="/instagram">Instagram Downloader</a>
+            <a href="/youtube">YouTube Downloader</a>
+            <a href="/tiktok">TikTok Downloader</a>
+            <a href="/facebook">Facebook Downloader</a>
+            <a href="/twitter">Twitter / X Downloader</a>
+            <a href="/pinterest">Pinterest Downloader</a>
+            <a href="/audio">Audio MP3 Extractor</a>
+        </div>
+
+        <div class="footer-nav-col">
+            <span class="caption">Resources</span>
+            <a href="/blog">Blog & Tutorials</a>
+            <a href="/about-us">About Us</a>
+            <a href="/faq">Help & FAQ</a>
+            <a href="/contact-us">Contact Support</a>
+            <a href="/dmca-policy">DMCA & Copyright</a>
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/terms-of-service">Terms of Service</a>
+        </div>
+    </div>
+
+    <!-- Massive Google Antigravity Style Giant Wordmark -->
+    <div class="footer-wordmark-container">
+        <div class="footer-giant-wordmark">VidSavor</div>
+    </div>
+
+    <!-- Footer Bottom Bar -->
+    <div class="footer-bottom-bar">
+        <div class="footer-bottom-left">
+            <a href="/" class="footer-bottom-logo"><img src="/static/assets/vidsavor-icon.png" alt="VidSavor" width="18" height="18" style="object-fit:contain; border-radius:4px; display:inline-block; vertical-align:middle; margin-right:6px;"><span>VidSavor</span></a>
+            <span>© 2026 VidSavor. Built by Laxman A. Sapkota. All rights reserved.</span>
+        </div>
+
+        <div class="footer-bottom-links">
+            <a href="/about-us">About Us</a>
+            <a href="/privacy-policy">Privacy</a>
+            <a href="/terms-of-service">Terms</a>
+            <a href="/dmca-policy">DMCA</a>
+            <a href="/contact-us">Contact</a>
+        </div>
+
+        <div class="footer-social-links">
+            <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+            <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+            <a href="https://github.com/wehref-creator/vidsavor" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<script src="/static/js/app.js?v=14.0"></script>
+</body>
+</html>

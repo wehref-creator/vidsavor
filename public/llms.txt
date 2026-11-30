@@ -1,0 +1,28 @@
+# VidSavor
+
+> Free Online Video Downloader, Audio MP3 Extractor, and Creator Hub for Instagram, YouTube, TikTok, Facebook, Twitter/X, and Pinterest. 100% Free, No Watermark, No Login Required.
+
+## Core Downloader Tools
+
+- [Instagram Downloader](https://www.vidsavor.com/instagram): Download Instagram Reels, Stories, Carousels, and Photos in original HD quality.
+- [YouTube Downloader](https://www.vidsavor.com/youtube): Download YouTube Videos and Shorts in 4K, 1080p, and 320kbps MP3 audio.
+- [TikTok Downloader](https://www.vidsavor.com/tiktok): Download watermark-free TikTok videos and sound clips in HD.
+- [Facebook Downloader](https://www.vidsavor.com/facebook): Save Facebook public videos, reels, and stories in high resolution.
+- [Twitter / X Downloader](https://www.vidsavor.com/twitter): Fast MP4 video and GIF downloader for Twitter / X tweets.
+- [Pinterest Downloader](https://www.vidsavor.com/pinterest): Download Pinterest video pins, idea pins, and high-res images.
+- [Audio MP3 Extractor](https://www.vidsavor.com/audio): Strip high-bitrate stereo MP3 audio tracks directly from any social video.
+
+## Creator Tools & Media Hubs
+
+- [100+ Free Video Editing Sound Effects](https://www.vidsavor.com/sound-effects): Transition whooshes, bubble pops, camera shutters, 808 sub drops, bells, and tension risers with 1-click downloads and complete Google Drive Mega Pack.
+- [Viral Meme Soundboard](https://www.vidsavor.com/meme-sounds): Endless searchable soundboard with viral Indian and global meme audio clips (Aayein, Vine Boom, Hera Pheri, Bruh, Emotional Damage).
+- [Viral Meme Video Clips](https://www.vidsavor.com/meme-clips): Endless stream of viral meme video templates, reaction clips, and green screen overlays with hover video preview and 1080p MP4 downloads.
+
+## Author & Company
+
+- Founder & Developer: Laxman A. Sapkota
+- Official Website: https://www.vidsavor.com
+- Repository: https://github.com/wehref-creator/vidsavor
+- License & Terms: https://www.vidsavor.com/terms-of-service
+- Privacy Policy: https://www.vidsavor.com/privacy-policy
+- DMCA Notice: https://www.vidsavor.com/dmca-policy

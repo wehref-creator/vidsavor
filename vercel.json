@@ -121,9 +121,26 @@
           "value": "*"
         }
       ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=86400"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/llms.txt",
+      "destination": "/public/llms.txt"
+    },
     {
       "source": "/robots.txt",
       "destination": "/public/robots.txt"
@@ -207,6 +224,10 @@
     {
       "source": "/reels",
       "destination": "/instagram.html"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/blog/:slug.html"
     },
     {
       "source": "/download",

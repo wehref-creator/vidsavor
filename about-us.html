@@ -2,14 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>About Us | Meet Laxman A. Sapkota - Founder & Developer of VidSavor</title>
 <meta name="description" content="Discover the story and vision behind VidSavor. Created by Full-Stack Engineer Laxman A. Sapkota to deliver the fastest, cleanest, and 100% ad-free social media downloader for creators worldwide.">
-<meta name="keywords" content="Laxman A. Sapkota, VidSavor founder, about vidsavor, social media downloader developer, clean video downloader">
 <meta name="robots" content="index, follow">
 <!-- Google Search Console & Bing Webmaster Verification -->
-<meta name="google-site-verification" content="GSC_VERIFICATION_PLACEHOLDER">
+<!-- <meta name="google-site-verification" content="YOUR_GOOGLE_SEARCH_CONSOLE_CODE"> -->
 <link rel="canonical" href="https://www.vidsavor.com/about-us">
 
 <!-- OpenGraph & Twitter -->
@@ -51,8 +50,9 @@
       "@id": "https://www.vidsavor.com/#founder",
       "name": "Laxman A. Sapkota",
       "jobTitle": "Founder & Lead Developer",
-      "image": "https://assamdirectory.com/wp-content/uploads/2026/09/Laxman-A.-Sapkota.jpeg",
+      "image": "https://www.vidsavor.com/static/assets/laxman-sapkota.jpeg",
       "sameAs": [
+        "https://github.com/wehref-creator",
         "https://grapweb.com/about/"
       ],
       "knowsAbout": ["Full-Stack Engineering", "Web Architecture", "Media Processing Systems", "Privacy Systems"]
@@ -64,6 +64,23 @@
       "url": "https://www.vidsavor.com/",
       "founder": { "@id": "https://www.vidsavor.com/#founder" },
       "logo": "https://www.vidsavor.com/static/assets/vidsavor-icon.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://www.vidsavor.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About Us",
+          "item": "https://www.vidsavor.com/about-us"
+        }
+      ]
     }
   ]
 }
@@ -348,6 +365,21 @@
 </header>
 
 <section class="about-hero-wrap">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumb-container" aria-label="Breadcrumb" style="margin-bottom:24px;">
+        <ol class="breadcrumb-list" itemscope itemtype="https://schema.org/BreadcrumbList" style="list-style:none; padding:0; margin:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13.5px; color:#64748b;">
+            <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                <a itemprop="item" href="/" style="color:#475569; text-decoration:none;"><span itemprop="name"><i class="fa-solid fa-house"></i> Home</span></a>
+                <meta itemprop="position" content="1" />
+            </li>
+            <li style="font-size:10px; color:#cbd5e1;"><i class="fa-solid fa-chevron-right"></i></li>
+            <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+                <span itemprop="name" style="color:#0f172a; font-weight:600;">About Us</span>
+                <meta itemprop="position" content="2" />
+            </li>
+        </ol>
+    </nav>
+
     <div class="badge"><i class="fa-solid fa-sparkles"></i> The Person & Vision Behind VidSavor</div>
     <h1 style="font-size: 42px; font-weight: 800; letter-spacing: -1px; margin-bottom: 16px;">
         Building the Fastest, Cleanest Media Suite for Creators Worldwide
@@ -359,9 +391,14 @@
     <!-- Founder Card -->
     <div class="about-card-founder">
         <div class="founder-photo-wrap">
-            <img src="https://assamdirectory.com/wp-content/uploads/2026/09/Laxman-A.-Sapkota.jpeg" alt="Laxman A. Sapkota - Founder & Lead Developer of VidSavor" class="founder-img" loading="eager">
-            <div>
+            <img src="/static/assets/laxman-sapkota.jpeg" alt="Laxman A. Sapkota - Founder & Lead Developer of VidSavor" class="founder-img" loading="eager">
+            <div style="margin-top:14px;">
                 <span class="founder-badge-role"><i class="fa-solid fa-code"></i> Full-Stack Engineer</span>
+            </div>
+            <div style="margin-top:10px;">
+                <a href="https://github.com/wehref-creator" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; color:#475569; font-size:13px; font-weight:600; text-decoration:none; padding:4px 10px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0;">
+                    <i class="fa-brands fa-github" style="font-size:15px; color:#0f172a;"></i> github.com/wehref-creator
+                </a>
             </div>
         </div>
         <div>
@@ -372,13 +409,13 @@
                 Laxman A. Sapkota
             </h2>
             <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 16px;">
-                Hello! Iâ€™m <strong>Laxman A. Sapkota</strong>. Welcome to VidSavor â€” a platform I personally architected, coded, and maintain from the ground up.
+                Hello! I'm <strong>Laxman A. Sapkota</strong>. Welcome to VidSavor — a platform I personally architected, coded, and maintain from the ground up.
             </p>
             <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 16px;">
                 My journey creating VidSavor began out of sheer frustration with existing video downloaders. Every time I needed to save a reel, research video, or educational clip, I was bombarded with deceptive "Download" buttons, malware warnings, intrusive popups, and artificial speed limits. I knew creators, researchers, editors, and everyday internet users deserved far better.
             </p>
             <p style="color: #475569; line-height: 1.75; font-size: 15px; margin-bottom: 20px;">
-                I set out to engineer a modern, elegant, and blazing-fast media tool that respects your privacy: <strong>no forced registrations, zero tracking, no file storage on our servers, and zero paywalls</strong>. Today, VidSavor provides instant downloads for Instagram, YouTube, TikTok, Facebook, and Pinterest.
+                I set out to engineer a modern, elegant, and blazing-fast media tool that respects your privacy: <strong>no forced registrations, zero tracking, no file storage on our servers, and zero paywalls</strong>. Today, VidSavor provides instant downloads for Instagram, YouTube, TikTok, Facebook, Twitter (X), and Pinterest.
             </p>
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                 <span class="media-meta-badge"><i class="fa-solid fa-bolt" style="color:#7c3aed;"></i> High-Performance Systems</span>
