@@ -219,6 +219,274 @@ async def resolve_youtube(
         "message": "Could not prepare YouTube stream. Please choose another quality or retry."
     }, status_code=200)
 
+# =========================================================================
+# CREATOR HUB: LIVE INFINITE SEARCH & FEED ENGINES
+# =========================================================================
+
+CACHED_CLIPS_DATA = []
+CACHED_SOUNDS_DATA = []
+
+def get_hub_clips():
+    global CACHED_CLIPS_DATA
+    if not CACHED_CLIPS_DATA:
+        for p in [
+            os.path.join(STATIC_DIR, "data", "clips.json"),
+            os.path.join(BASE_DIR, "public", "data", "clips.json"),
+            os.path.join(BASE_DIR, "static", "data", "clips.json")
+        ]:
+            if os.path.exists(p):
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        CACHED_CLIPS_DATA = json.load(f)
+                        break
+                except Exception:
+                    pass
+    return CACHED_CLIPS_DATA
+
+def get_hub_sounds():
+    global CACHED_SOUNDS_DATA
+    if not CACHED_SOUNDS_DATA:
+        for p in [
+            os.path.join(STATIC_DIR, "data", "sounds.json"),
+            os.path.join(BASE_DIR, "public", "data", "sounds.json"),
+            os.path.join(BASE_DIR, "static", "data", "sounds.json")
+        ]:
+            if os.path.exists(p):
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        CACHED_SOUNDS_DATA = json.load(f)
+                        break
+                except Exception:
+                    pass
+    return CACHED_SOUNDS_DATA
+
+def live_search_vlipsy_remote(query: str):
+    if not query or len(query.strip()) < 2:
+        return []
+    enc = urllib.parse.quote(query.strip())
+    url = f"https://vlipsy.com/search/clips?q={enc}"
+    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        req = urllib.request.Request(url, headers=h)
+        with urllib.request.urlopen(req, timeout=5) as r:
+            html = r.read().decode('utf-8', errors='ignore')
+            clips = []
+            seen = set()
+            for m in re.finditer(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, re.DOTALL):
+                chunk = m.group(1)
+                if 'initialData' in chunk or 'media' in chunk:
+                    try:
+                        decoded = json.loads('"' + chunk + '"')
+                        idx = decoded.find('"initialData"')
+                        if idx != -1:
+                            d_idx = decoded.find('"data":[', idx)
+                            if d_idx != -1:
+                                start = d_idx + 7
+                                count = 0
+                                end = start
+                                for i in range(start, len(decoded)):
+                                    if decoded[i] == '[': count += 1
+                                    elif decoded[i] == ']':
+                                        count -= 1
+                                        if count == 0:
+                                            end = i + 1
+                                            break
+                                items = json.loads(decoded[start:end])
+                                for item in items:
+                                    cid = item.get('id')
+                                    if cid and cid not in seen:
+                                        seen.add(cid)
+                                        title = item.get('metadata', {}).get('title', '')
+                                        videos = item.get('media', {}).get('videos', {})
+                                        mp4_url = videos.get('480p', {}).get('url') or videos.get('360p', {}).get('url')
+                                        images = item.get('media', {}).get('images', {})
+                                        thumb_url = images.get('thumbnail', {}).get('url') or images.get('preview', {}).get('url')
+                                        dur = round(float(item.get('duration', 3.0)), 1)
+                                        tags = item.get('metadata', {}).get('tags', [])[:5]
+                                        if title and mp4_url and thumb_url:
+                                            clips.append({
+                                                'id': cid,
+                                                'title': title,
+                                                'duration': dur,
+                                                'mp4_url': mp4_url,
+                                                'thumb_url': thumb_url,
+                                                'tags': tags,
+                                                'category': 'search'
+                                            })
+                    except Exception:
+                        pass
+            return clips
+    except Exception:
+        return []
+
+def live_search_myinstants_remote(query: str, page: int = 1):
+    if not query or len(query.strip()) < 2:
+        return []
+    enc = urllib.parse.quote(query.strip())
+    url = f"https://www.myinstants.com/search/?name={enc}&page={page}"
+    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        req = urllib.request.Request(url, headers=h)
+        with urllib.request.urlopen(req, timeout=5) as r:
+            html = r.read().decode('utf-8', errors='ignore')
+            matches = re.findall(r"play\('([^']+\.mp3)'[^)]*\)", html)
+            names = re.findall(r'class="instant-link link-secondary"[^>]*>(.*?)</a>', html)
+            sounds = []
+            for m, n in zip(matches, names):
+                clean_name = n.strip()
+                sid = m.split('/')[-1].replace('.mp3', '')
+                mp3_url = "https://www.myinstants.com" + m if not m.startswith("http") else m
+                sounds.append({
+                    "id": sid,
+                    "title": clean_name,
+                    "mp3_url": mp3_url,
+                    "is_local": False
+                })
+            return sounds
+    except Exception:
+        return []
+
+def live_trending_myinstants_remote(country: str = "in", page: int = 1):
+    url = f"https://www.myinstants.com/en/index/{country}/?page={page}"
+    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        req = urllib.request.Request(url, headers=h)
+        with urllib.request.urlopen(req, timeout=5) as r:
+            html = r.read().decode('utf-8', errors='ignore')
+            matches = re.findall(r"play\('([^']+\.mp3)'[^)]*\)", html)
+            names = re.findall(r'class="instant-link link-secondary"[^>]*>(.*?)</a>', html)
+            sounds = []
+            for m, n in zip(matches, names):
+                clean_name = n.strip()
+                sid = m.split('/')[-1].replace('.mp3', '')
+                mp3_url = "https://www.myinstants.com" + m if not m.startswith("http") else m
+                sounds.append({
+                    "id": sid,
+                    "title": clean_name,
+                    "mp3_url": mp3_url,
+                    "is_local": False
+                })
+            return sounds
+    except Exception:
+        return []
+
+@app.get("/api/clips/search")
+def api_clips_search(
+    q: Optional[str] = Query(None),
+    category: Optional[str] = Query("all"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(24, ge=1, le=100)
+):
+    """
+    Infinite searchable stream of viral meme video clips from Vlipsy.
+    Supports instant local filtering and dynamic remote query fallback.
+    """
+    query = q.lower().strip() if isinstance(q, str) else ""
+    cat = category.lower().strip() if isinstance(category, str) else "all"
+    p = page if isinstance(page, int) and page >= 1 else 1
+    l = limit if isinstance(limit, int) and limit >= 1 else 24
+    clips = get_hub_clips()
+    filtered = []
+    
+    if query:
+        for c in clips:
+            title = (c.get('title') or '').lower()
+            tags = " ".join(c.get('tags') or []).lower()
+            if query in title or query in tags:
+                filtered.append(c)
+        if len(filtered) < l or p > 2:
+            remote_clips = live_search_vlipsy_remote(query)
+            seen_ids = {c['id'] for c in filtered}
+            for rc in remote_clips:
+                if rc['id'] not in seen_ids:
+                    filtered.append(rc)
+                    seen_ids.add(rc['id'])
+    elif cat != "all":
+        for c in clips:
+            c_cat = (c.get('category') or '').lower()
+            c_tags = " ".join(c.get('tags') or []).lower()
+            c_title = (c.get('title') or '').lower()
+            if cat in c_cat or cat in c_tags or cat in c_title:
+                filtered.append(c)
+        if not filtered:
+            filtered = clips
+    else:
+        filtered = clips
+
+    total = len(filtered)
+    start = (p - 1) * l
+    end = start + l
+    page_clips = filtered[start:end]
+
+    return JSONResponse({
+        "status": "ok",
+        "total": total,
+        "page": p,
+        "limit": l,
+        "has_more": end < total or (bool(query) and len(page_clips) == l),
+        "clips": page_clips
+    })
+
+@app.get("/api/meme-sounds/search")
+def api_meme_sounds_search(
+    q: Optional[str] = Query(None),
+    category: Optional[str] = Query("all"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(36, ge=1, le=100)
+):
+    """
+    Infinite searchable stream of viral meme soundboard buttons from Myinstants/Memeinstants.
+    Supports real-time search, category sorting, and infinite pagination.
+    """
+    query = q.lower().strip() if isinstance(q, str) else ""
+    cat = category.lower().strip() if isinstance(category, str) else "all"
+    p = page if isinstance(page, int) and page >= 1 else 1
+    l = limit if isinstance(limit, int) and limit >= 1 else 36
+    sounds = get_hub_sounds()
+    filtered = []
+
+    if query:
+        for s in sounds:
+            title = (s.get('title') or '').lower()
+            if query in title:
+                filtered.append(s)
+        if len(filtered) < l or p > (len(filtered) // l if len(filtered) > l else 1):
+            remote_sounds = live_search_myinstants_remote(query, page=p)
+            seen_ids = {s.get('id') or s['title'] for s in filtered}
+            for rs in remote_sounds:
+                sid = rs.get('id') or rs['title']
+                if sid not in seen_ids:
+                    filtered.append(rs)
+                    seen_ids.add(sid)
+    elif cat == "indian":
+        for s in sounds:
+            t = (s.get('title') or '').lower()
+            if any(k in t for k in ['aayein', 'babu', 'hera', 'pheri', 'paisa', 'modi', 'carry', 'rahul', 'gandhi', 'baap', 'dhoti', 'chup', 'kya', 'hai', 'jalwa', 'cheating', 'yaar', 'dil', 'bhai', 'hindi', 'india']):
+                filtered.append(s)
+        if not filtered:
+            filtered = sounds
+    else:
+        filtered = sounds
+
+    total = len(filtered)
+    start = (p - 1) * l
+    end = start + l
+    page_sounds = filtered[start:end]
+
+    # If endless scroll reaches beyond local cache, fetch next page from remote trending feed
+    if not page_sounds and p > 1:
+        country = "in" if cat == "indian" else "us"
+        page_sounds = live_trending_myinstants_remote(country=country, page=p)
+
+    return JSONResponse({
+        "status": "ok",
+        "total": total,
+        "page": p,
+        "limit": l,
+        "has_more": True,
+        "sounds": page_sounds
+    })
+
 @app.api_route("/api/index.py", methods=["GET", "POST", "HEAD"])
 async def index_py_dispatcher(
     request: Request,
@@ -246,6 +514,23 @@ async def index_py_dispatcher(
             title=body_dict.get("title", "youtube_video"),
             format=body_dict.get("format", "mp4")
         )
+    endpoint = request.query_params.get("endpoint") or ""
+    matched_path = request.headers.get("x-matched-path") or request.headers.get("x-vercel-matched-path") or ""
+
+    if endpoint == "clips_search" or "clips/search" in matched_path or "clips" in matched_path:
+        try: p_val = int(request.query_params.get("page", 1))
+        except Exception: p_val = 1
+        try: l_val = int(request.query_params.get("limit", 24))
+        except Exception: l_val = 24
+        return api_clips_search(q=request.query_params.get("q"), category=request.query_params.get("category", "all"), page=p_val, limit=l_val)
+
+    if endpoint == "sounds_search" or "meme-sounds/search" in matched_path or "meme-sounds" in matched_path:
+        try: p_val = int(request.query_params.get("page", 1))
+        except Exception: p_val = 1
+        try: l_val = int(request.query_params.get("limit", 36))
+        except Exception: l_val = 36
+        return api_meme_sounds_search(q=request.query_params.get("q"), category=request.query_params.get("category", "all"), page=p_val, limit=l_val)
+
     if req_url and request.method == "POST":
         return await fetch_media(request)
     if req_url:
@@ -632,275 +917,6 @@ def serve_favicon():
     raise HTTPException(status_code=404)
 
 # UNIVERSAL CATCH-ALL ROUTE FOR GET AND POST (Zero 405 Method Not Allowed)
-
-# =========================================================================
-# CREATOR HUB: LIVE INFINITE SEARCH & FEED ENGINES
-# =========================================================================
-
-CACHED_CLIPS_DATA = []
-CACHED_SOUNDS_DATA = []
-
-def get_hub_clips():
-    global CACHED_CLIPS_DATA
-    if not CACHED_CLIPS_DATA:
-        for p in [
-            os.path.join(STATIC_DIR, "data", "clips.json"),
-            os.path.join(BASE_DIR, "public", "data", "clips.json"),
-            os.path.join(BASE_DIR, "static", "data", "clips.json")
-        ]:
-            if os.path.exists(p):
-                try:
-                    with open(p, "r", encoding="utf-8") as f:
-                        CACHED_CLIPS_DATA = json.load(f)
-                        break
-                except Exception:
-                    pass
-    return CACHED_CLIPS_DATA
-
-def get_hub_sounds():
-    global CACHED_SOUNDS_DATA
-    if not CACHED_SOUNDS_DATA:
-        for p in [
-            os.path.join(STATIC_DIR, "data", "sounds.json"),
-            os.path.join(BASE_DIR, "public", "data", "sounds.json"),
-            os.path.join(BASE_DIR, "static", "data", "sounds.json")
-        ]:
-            if os.path.exists(p):
-                try:
-                    with open(p, "r", encoding="utf-8") as f:
-                        CACHED_SOUNDS_DATA = json.load(f)
-                        break
-                except Exception:
-                    pass
-    return CACHED_SOUNDS_DATA
-
-def live_search_vlipsy_remote(query: str):
-    if not query or len(query.strip()) < 2:
-        return []
-    enc = urllib.parse.quote(query.strip())
-    url = f"https://vlipsy.com/search/clips?q={enc}"
-    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-    try:
-        req = urllib.request.Request(url, headers=h)
-        with urllib.request.urlopen(req, timeout=5) as r:
-            html = r.read().decode('utf-8', errors='ignore')
-            clips = []
-            seen = set()
-            for m in re.finditer(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, re.DOTALL):
-                chunk = m.group(1)
-                if 'initialData' in chunk or 'media' in chunk:
-                    try:
-                        decoded = json.loads('"' + chunk + '"')
-                        idx = decoded.find('"initialData"')
-                        if idx != -1:
-                            d_idx = decoded.find('"data":[', idx)
-                            if d_idx != -1:
-                                start = d_idx + 7
-                                count = 0
-                                end = start
-                                for i in range(start, len(decoded)):
-                                    if decoded[i] == '[': count += 1
-                                    elif decoded[i] == ']':
-                                        count -= 1
-                                        if count == 0:
-                                            end = i + 1
-                                            break
-                                items = json.loads(decoded[start:end])
-                                for item in items:
-                                    cid = item.get('id')
-                                    if cid and cid not in seen:
-                                        seen.add(cid)
-                                        title = item.get('metadata', {}).get('title', '')
-                                        videos = item.get('media', {}).get('videos', {})
-                                        mp4_url = videos.get('480p', {}).get('url') or videos.get('360p', {}).get('url')
-                                        images = item.get('media', {}).get('images', {})
-                                        thumb_url = images.get('thumbnail', {}).get('url') or images.get('preview', {}).get('url')
-                                        dur = round(float(item.get('duration', 3.0)), 1)
-                                        tags = item.get('metadata', {}).get('tags', [])[:5]
-                                        if title and mp4_url and thumb_url:
-                                            clips.append({
-                                                'id': cid,
-                                                'title': title,
-                                                'duration': dur,
-                                                'mp4_url': mp4_url,
-                                                'thumb_url': thumb_url,
-                                                'tags': tags,
-                                                'category': 'search'
-                                            })
-                    except Exception:
-                        pass
-            return clips
-    except Exception:
-        return []
-
-def live_search_myinstants_remote(query: str, page: int = 1):
-    if not query or len(query.strip()) < 2:
-        return []
-    enc = urllib.parse.quote(query.strip())
-    url = f"https://www.myinstants.com/search/?name={enc}&page={page}"
-    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-    try:
-        req = urllib.request.Request(url, headers=h)
-        with urllib.request.urlopen(req, timeout=5) as r:
-            html = r.read().decode('utf-8', errors='ignore')
-            matches = re.findall(r"play\('([^']+\.mp3)'[^)]*\)", html)
-            names = re.findall(r'class="instant-link link-secondary"[^>]*>(.*?)</a>', html)
-            sounds = []
-            for m, n in zip(matches, names):
-                clean_name = n.strip()
-                sid = m.split('/')[-1].replace('.mp3', '')
-                mp3_url = "https://www.myinstants.com" + m if not m.startswith("http") else m
-                sounds.append({
-                    "id": sid,
-                    "title": clean_name,
-                    "mp3_url": mp3_url,
-                    "is_local": False
-                })
-            return sounds
-    except Exception:
-        return []
-
-def live_trending_myinstants_remote(country: str = "in", page: int = 1):
-    url = f"https://www.myinstants.com/en/index/{country}/?page={page}"
-    h = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-    try:
-        req = urllib.request.Request(url, headers=h)
-        with urllib.request.urlopen(req, timeout=5) as r:
-            html = r.read().decode('utf-8', errors='ignore')
-            matches = re.findall(r"play\('([^']+\.mp3)'[^)]*\)", html)
-            names = re.findall(r'class="instant-link link-secondary"[^>]*>(.*?)</a>', html)
-            sounds = []
-            for m, n in zip(matches, names):
-                clean_name = n.strip()
-                sid = m.split('/')[-1].replace('.mp3', '')
-                mp3_url = "https://www.myinstants.com" + m if not m.startswith("http") else m
-                sounds.append({
-                    "id": sid,
-                    "title": clean_name,
-                    "mp3_url": mp3_url,
-                    "is_local": False
-                })
-            return sounds
-    except Exception:
-        return []
-
-@app.get("/api/clips/search")
-def api_clips_search(
-    q: Optional[str] = Query(None),
-    category: Optional[str] = Query("all"),
-    page: int = Query(1, ge=1),
-    limit: int = Query(24, ge=1, le=100)
-):
-    """
-    Infinite searchable stream of viral meme video clips from Vlipsy.
-    Supports instant local filtering and dynamic remote query fallback.
-    """
-    query = q.lower().strip() if isinstance(q, str) else ""
-    cat = category.lower().strip() if isinstance(category, str) else "all"
-    p = page if isinstance(page, int) and page >= 1 else 1
-    l = limit if isinstance(limit, int) and limit >= 1 else 24
-    clips = get_hub_clips()
-    filtered = []
-    
-    if query:
-        for c in clips:
-            title = (c.get('title') or '').lower()
-            tags = " ".join(c.get('tags') or []).lower()
-            if query in title or query in tags:
-                filtered.append(c)
-        if len(filtered) < l or p > 2:
-            remote_clips = live_search_vlipsy_remote(query)
-            seen_ids = {c['id'] for c in filtered}
-            for rc in remote_clips:
-                if rc['id'] not in seen_ids:
-                    filtered.append(rc)
-                    seen_ids.add(rc['id'])
-    elif cat != "all":
-        for c in clips:
-            c_cat = (c.get('category') or '').lower()
-            c_tags = " ".join(c.get('tags') or []).lower()
-            c_title = (c.get('title') or '').lower()
-            if cat in c_cat or cat in c_tags or cat in c_title:
-                filtered.append(c)
-        if not filtered:
-            filtered = clips
-    else:
-        filtered = clips
-
-    total = len(filtered)
-    start = (p - 1) * l
-    end = start + l
-    page_clips = filtered[start:end]
-
-    return JSONResponse({
-        "status": "ok",
-        "total": total,
-        "page": p,
-        "limit": l,
-        "has_more": end < total or (bool(query) and len(page_clips) == l),
-        "clips": page_clips
-    })
-
-@app.get("/api/meme-sounds/search")
-def api_meme_sounds_search(
-    q: Optional[str] = Query(None),
-    category: Optional[str] = Query("all"),
-    page: int = Query(1, ge=1),
-    limit: int = Query(36, ge=1, le=100)
-):
-    """
-    Infinite searchable stream of viral meme soundboard buttons from Myinstants/Memeinstants.
-    Supports real-time search, category sorting, and infinite pagination.
-    """
-    query = q.lower().strip() if isinstance(q, str) else ""
-    cat = category.lower().strip() if isinstance(category, str) else "all"
-    p = page if isinstance(page, int) and page >= 1 else 1
-    l = limit if isinstance(limit, int) and limit >= 1 else 36
-    sounds = get_hub_sounds()
-    filtered = []
-
-    if query:
-        for s in sounds:
-            title = (s.get('title') or '').lower()
-            if query in title:
-                filtered.append(s)
-        if len(filtered) < l or p > (len(filtered) // l if len(filtered) > l else 1):
-            remote_sounds = live_search_myinstants_remote(query, page=p)
-            seen_ids = {s.get('id') or s['title'] for s in filtered}
-            for rs in remote_sounds:
-                sid = rs.get('id') or rs['title']
-                if sid not in seen_ids:
-                    filtered.append(rs)
-                    seen_ids.add(sid)
-    elif cat == "indian":
-        for s in sounds:
-            t = (s.get('title') or '').lower()
-            if any(k in t for k in ['aayein', 'babu', 'hera', 'pheri', 'paisa', 'modi', 'carry', 'rahul', 'gandhi', 'baap', 'dhoti', 'chup', 'kya', 'hai', 'jalwa', 'cheating', 'yaar', 'dil', 'bhai', 'hindi', 'india']):
-                filtered.append(s)
-        if not filtered:
-            filtered = sounds
-    else:
-        filtered = sounds
-
-    total = len(filtered)
-    start = (p - 1) * l
-    end = start + l
-    page_sounds = filtered[start:end]
-
-    # If endless scroll reaches beyond local cache, fetch next page from remote trending feed
-    if not page_sounds and p > 1:
-        country = "in" if cat == "indian" else "us"
-        page_sounds = live_trending_myinstants_remote(country=country, page=p)
-
-    return JSONResponse({
-        "status": "ok",
-        "total": total,
-        "page": p,
-        "limit": l,
-        "has_more": True,
-        "sounds": page_sounds
-    })
-
 
 @app.api_route("/{catch_all:path}", methods=["GET", "POST", "HEAD"])
 async def universal_catch_all(catch_all: str, request: Request):
