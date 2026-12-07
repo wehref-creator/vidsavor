@@ -333,7 +333,7 @@ class MediaExtractor:
         }
 
     # =========================================================================
-    # 1. YOUTUBE EXTRACTOR
+    # 1. YOUTUBE EXTRACTOR (FreeVideoSave Direct Stream Model)
     # =========================================================================
     def _extract_youtube(self, url: str) -> Optional[Dict[str, Any]]:
         # Extract 11-char video ID and ensure clean canonical URL
@@ -344,7 +344,174 @@ class MediaExtractor:
         video_id = m.group(1) if m else None
         clean_url = f"https://www.youtube.com/watch?v={video_id}" if video_id else url
 
-        # Tier 0: Grapweb Direct Stream Extractor (High Speed, Direct MP4 & Audio)
+        # Tier 0: FreeVideoSave Instant Direct Stream Engine (Zero conversion delay)
+        try:
+            fvs_resp = requests.post(
+                "https://freevideosave.com/fetch",
+                json={"url": url if ('youtube.com' in url or 'youtu.be' in url) else clean_url},
+                headers={'User-Agent': USER_AGENT, 'Accept': 'application/json'},
+                timeout=12
+            )
+            if fvs_resp.status_code == 200:
+                fvs_data = fvs_resp.json()
+                if fvs_data.get("status") == "success" and fvs_data.get("results"):
+                    title = fvs_data.get("title") or "YouTube Video"
+                    thumbnail = fvs_data.get("thumbnail") or (f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg" if video_id else "")
+                    author = "YouTube Creator"
+                    duration_sec: Optional[float] = None
+
+                    # Fetch clean channel/author name via official YouTube oEmbed
+                    try:
+                        oe = requests.get(
+                            f"https://www.youtube.com/oembed?url={urllib.parse.quote(clean_url)}&format=json",
+                            timeout=3
+                        )
+                        if oe.status_code == 200:
+                            oe_j = oe.json()
+                            if oe_j.get("author_name"):
+                                author = oe_j["author_name"]
+                            if title == "YouTube Video" and oe_j.get("title"):
+                                title = oe_j["title"]
+                    except Exception:
+                        pass
+
+                    combined_itags = {'18', '22', '37', '38', '59', '78'}
+                    vid_buckets: Dict[Any, Dict[str, Any]] = {}
+                    best_m4a: Optional[Dict[str, Any]] = None
+                    best_opus: Optional[Dict[str, Any]] = None
+
+                    for item in fvs_data.get("results", []):
+                        raw_u = item.get("url") or ""
+                        if not raw_u:
+                            continue
+                        full_u = ("https://freevideosave.com" + raw_u) if raw_u.startswith("/") else raw_u
+                        inner_qs = urllib.parse.parse_qs(urllib.parse.urlparse(raw_u).query)
+                        inner_u = inner_qs.get("url", [""])[0]
+                        g_qs = urllib.parse.parse_qs(urllib.parse.urlparse(inner_u).query) if inner_u else {}
+                        itag = g_qs.get("itag", [""])[0]
+                        clen = int(g_qs.get("clen", ["0"])[0] or 0)
+                        mime = (g_qs.get("mime", [""])[0] or "").lower()
+                        if duration_sec is None and g_qs.get("dur"):
+                            try:
+                                duration_sec = float(g_qs["dur"][0])
+                            except Exception:
+                                pass
+
+                        q_raw = str(item.get("quality") or "").strip()
+                        i_type = item.get("type") or "video"
+
+                        if i_type == "video":
+                            has_aud = itag in combined_itags
+                            is_mp4 = ("mp4" in mime) or (not mime)
+                            # Prefer MP4 (H.264/avc1 has largest clen among mp4) over WebM/AV1
+                            score = (1 if is_mp4 else 0, clen)
+                            b_key = (q_raw.lower(), has_aud)
+                            if b_key not in vid_buckets or score > vid_buckets[b_key]["_score"]:
+                                q_m = re.search(r'(\d+)p', q_raw)
+                                res_num = int(q_m.group(1)) if q_m else 0
+                                if has_aud:
+                                    label = f"{q_raw} (With Sound)"
+                                elif res_num >= 2160:
+                                    label = f"{q_raw} 4K (Video Only)"
+                                elif res_num >= 1440:
+                                    label = f"{q_raw} 2K (Video Only)"
+                                elif res_num >= 1080:
+                                    label = f"{q_raw} Full HD (Video Only)"
+                                elif res_num >= 720:
+                                    label = f"{q_raw} HD (Video Only)"
+                                else:
+                                    label = f"{q_raw} (Video Only)"
+
+                                size_lbl = human_filesize(clen) if clen > 0 else estimate_stream_size(res_num, duration_sec)
+                                vid_buckets[b_key] = {
+                                    "url": full_u,
+                                    "type": "video",
+                                    "quality": label,
+                                    "has_audio": has_aud,
+                                    "format": "mp4" if is_mp4 else "webm",
+                                    "size": size_lbl,
+                                    "thumbnail": thumbnail,
+                                    "_res": res_num,
+                                    "_fps": 60 if "60" in q_raw else 30,
+                                    "_clen": clen,
+                                    "_score": score,
+                                }
+                        elif i_type == "audio":
+                            is_m4a = ("mp4" in mime) or (itag in ('139', '140', '141'))
+                            aud_entry = {
+                                "url": full_u,
+                                "type": "audio",
+                                "quality": f"Original Audio ({q_raw or '128kbps'})",
+                                "has_audio": True,
+                                "format": "m4a" if is_m4a else "webm",
+                                "size": human_filesize(clen) if clen > 0 else estimate_stream_size(0, duration_sec, is_audio=True, abr=128),
+                                "thumbnail": thumbnail,
+                                "_clen": clen,
+                            }
+                            if is_m4a:
+                                if best_m4a is None or clen > best_m4a["_clen"]:
+                                    best_m4a = aud_entry
+                            else:
+                                if best_opus is None or clen > best_opus["_clen"]:
+                                    best_opus = aud_entry
+
+                    # Drop Video-Only duplicate for resolutions that already have a Sound-On stream (e.g. 360p)
+                    sound_res_set = {v["_res"] for v in vid_buckets.values() if v["has_audio"]}
+                    clean_videos = [
+                        v for v in vid_buckets.values()
+                        if v["has_audio"] or v["_res"] not in sound_res_set
+                    ]
+                    # Order: Sound-On combined streams first, then highest-resolution Video-Only streams (4K -> 1080p -> 720p -> 480p -> ...)
+                    clean_videos.sort(key=lambda x: (1 if x["has_audio"] else 0, x["_res"], x["_fps"], x["_clen"]), reverse=True)
+
+                    clean_results: List[Dict[str, Any]] = []
+                    for v in clean_videos:
+                        clean_results.append({k: val for k, val in v.items() if not k.startswith("_")})
+
+                    chosen_aud = best_m4a or best_opus
+                    if chosen_aud:
+                        clean_results.append({k: val for k, val in chosen_aud.items() if not k.startswith("_")})
+
+                    if thumbnail:
+                        clean_results.append({
+                            "url": thumbnail,
+                            "type": "photo",
+                            "quality": "HD Cover Poster (JPG)",
+                            "has_audio": False,
+                            "format": "jpg",
+                            "size": "Original JPG",
+                            "thumbnail": thumbnail
+                        })
+
+                    if clean_results:
+                        return {
+                            "status": "success",
+                            "title": title,
+                            "thumbnail": thumbnail,
+                            "type": "video",
+                            "download": clean_results[0]["url"],
+                            "author": author,
+                            "duration": format_duration(int(round(duration_sec))) if duration_sec else "",
+                            "platform": "youtube",
+                            "results": clean_results
+                        }
+        except Exception as fvs_err:
+            logger.warning(f"FreeVideoSave YouTube error: {fvs_err}")
+
+        # Tier 1: yt-dlp Progressive Extractor Fallback
+        try:
+            ydl_opts = dict(self.ydl_opts_base)
+            ydl_opts['format'] = 'best[ext=mp4]/best'
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(clean_url, download=False)
+                if info:
+                    parsed = self._parse_info(info, 'youtube', clean_url)
+                    if parsed and parsed.get('results'):
+                        return parsed
+        except Exception as e:
+            logger.warning(f"YouTube yt-dlp fallback error: {e}")
+
+        # Tier 2: Grapweb Fallback
         gw_headers = {
             'User-Agent': USER_AGENT,
             'X-Forwarded-For': '103.240.235.10',
@@ -357,16 +524,15 @@ class MediaExtractor:
                     gw_resp = requests.get(
                         f"https://grapweb.com/youtube/api.php?url={urllib.parse.quote(clean_url)}",
                         headers=gw_headers,
-                        timeout=8
+                        timeout=7
                     )
                 else:
                     gw_resp = requests.post(
                         "https://grapweb.com/youtube/api.php",
                         data={"url": clean_url},
                         headers=gw_headers,
-                        timeout=8
+                        timeout=7
                     )
-
                 if gw_resp.status_code == 200:
                     gw_json = gw_resp.json()
                     if gw_json.get("status") == "success" and gw_json.get("data"):
@@ -375,92 +541,22 @@ class MediaExtractor:
                         thumbnail = info.get("thumbnail") or (f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg" if video_id else "")
                         author = info.get("author") or "YouTube Creator"
                         duration = info.get("durationFormatted") or ""
-
-                        raw_videos = info.get("videos", [])
-                        raw_audios = info.get("audios", [])
                         clean_results = []
-                        seen_qualities = set()
-
-                        quality_map = [
-                            ('2160P', '2160p (4K Ultra HD)', 'mp4'),
-                            ('1440P', '1440p (2K QHD)', 'mp4'),
-                            ('1080P', '1080p Full HD', 'mp4'),
-                            ('720P', '720p HD', 'mp4'),
-                            ('480P', '480p SD', 'mp4'),
-                            ('360P', '360p Medium', 'mp4'),
-                            ('240P', '240p SD', 'mp4'),
-                            ('144P', '144p SD', 'mp4'),
-                        ]
-
-                        for target_q, label, target_ext in quality_map:
-                            match = None
-                            for v in raw_videos:
-                                q = (v.get('quality') or '').upper()
-                                fmt = (v.get('format') or '').lower()
-                                if q == target_q and fmt == 'mp4':
-                                    match = v
-                                    break
-                            if not match:
-                                for v in raw_videos:
-                                    q = (v.get('quality') or '').upper()
-                                    if q == target_q:
-                                        match = v
-                                        break
-                            if match and label not in seen_qualities:
-                                seen_qualities.add(label)
-                                dl_val = match.get('download_url') or ''
-                                rc = match.get('resource_content') or ''
-                                target_url = dl_val if dl_val else clean_url
+                        for v in info.get("videos", [])[:6]:
+                            dl_val = v.get('download_url') or ''
+                            rc = v.get('resource_content') or ''
+                            if dl_val or rc:
                                 clean_results.append({
-                                    "url": target_url,
-                                    "token": rc if rc else target_url,
+                                    "url": dl_val if dl_val else clean_url,
+                                    "token": rc if rc else dl_val,
                                     "resource_content": rc,
                                     "type": "video",
-                                    "quality": label,
+                                    "quality": v.get('quality') or 'HD MP4',
                                     "has_audio": True,
                                     "format": "mp4",
-                                    "size": match.get('sizeFormatted') or 'HD Stream',
+                                    "size": v.get('sizeFormatted') or 'HD Stream',
                                     "thumbnail": thumbnail
                                 })
-
-                        # High Quality MP3 Audio
-                        audio_match = None
-                        for a in raw_audios:
-                            fmt = (a.get('format') or '').upper()
-                            if 'MP3' in fmt:
-                                audio_match = a
-                                break
-                        if not audio_match and raw_audios:
-                            audio_match = raw_audios[0]
-
-                        if audio_match:
-                            dl_a = audio_match.get('download_url') or ''
-                            rc_a = audio_match.get('resource_content') or ''
-                            q_a = audio_match.get('quality') or '256KBPS'
-                            clean_results.append({
-                                "url": dl_a if dl_a else clean_url,
-                                "token": rc_a if rc_a else (dl_a if dl_a else clean_url),
-                                "resource_content": rc_a,
-                                "type": "audio",
-                                "quality": f"{q_a} High Quality Audio (MP3)",
-                                "has_audio": True,
-                                "format": "mp3",
-                                "size": audio_match.get('sizeFormatted') or 'Original Audio',
-                                "thumbnail": thumbnail
-                            })
-
-                        # Cover Photo
-                        if thumbnail:
-                            clean_results.append({
-                                "url": thumbnail,
-                                "type": "photo",
-                                "quality": "HD Cover Poster (JPG)",
-                                "has_audio": False,
-                                "format": "jpg",
-                                "size": "Original JPG",
-                                "thumbnail": thumbnail
-                            })
-
                         if clean_results:
                             return {
                                 "status": "success",
@@ -475,19 +571,6 @@ class MediaExtractor:
                             }
             except Exception as gw_err:
                 logger.warning(f"Grapweb YouTube {attempt_method} error: {gw_err}")
-
-        # Tier 1: yt-dlp Progressive Extractor Fallback
-        try:
-            ydl_opts = dict(self.ydl_opts_base)
-            ydl_opts['format'] = 'best[ext=mp4]/best'
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(clean_url, download=False)
-                if info:
-                    parsed = self._parse_info(info, 'youtube', clean_url)
-                    if parsed and parsed.get('results'):
-                        return parsed
-        except Exception as e:
-            logger.warning(f"YouTube yt-dlp fallback error: {e}")
 
         return None
 

@@ -87,7 +87,9 @@ export default async function handler(request) {
     }
 
     // Determine platform referer
-    if (domain.includes('vidssave.com') || finalFetchUrl.includes('vidssave.com')) {
+    if (domain.includes('freevideosave.com')) {
+      headers.set('Referer', 'https://freevideosave.com/');
+    } else if (domain.includes('vidssave.com') || finalFetchUrl.includes('vidssave.com')) {
       headers.set('Referer', 'https://vidssave.com/');
     } else if (domain.includes('savenow.to') || domain.includes('lbserver.xyz') || finalFetchUrl.includes('savenow.to') || finalFetchUrl.includes('lbserver.xyz')) {
       headers.set('Referer', 'https://loader.to/');

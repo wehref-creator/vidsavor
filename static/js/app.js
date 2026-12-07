@@ -1512,7 +1512,7 @@ async function downloadNow() {
 
                         // Clean quality label
                         let rawQ = item.quality || (isAudio ? 'High Audio' : (isPhoto ? 'HD Photo' : 'HD Video'));
-                        let cleanQ = rawQ.replace(/\s+(MP4|MP3|JPG|JPEG|PNG)$/i, '').trim();
+                        let cleanQ = rawQ.replace(/\s+(MP4|MP3|M4A|WEBM|JPG|JPEG|PNG)$/i, '').trim();
 
                         const cleanFilename = generateVidsavorFilename(currentTitle, ext, data.platform);
                         const rowDlUrl = resolveDownloadUrl(item.url, cleanFilename, item);
@@ -1535,11 +1535,11 @@ async function downloadNow() {
                                 if (isFacebookModel) {
                                     subText = isPrimary ? 'Highest Quality Facebook HD Stream' : 'Standard Definition Facebook Stream';
                                 } else {
-                                    subText = 'Full HD Video with Audio Included';
+                                    subText = 'Video + Audio Included • Instant Direct Save';
                                 }
                             } else {
-                                soundBadge = '<span class="sound-tag muted"><i class="fa-solid fa-volume-xmark"></i> Video Only</span>';
-                                subText = 'Muted Video Stream';
+                                soundBadge = '<span class="sound-tag muted" style="background:#fef2f2 !important; color:#b91c1c !important;"><i class="fa-solid fa-volume-xmark"></i> No Sound (Video Only)</span>';
+                                subText = 'High-Quality Video Only (No Sound) • Instant Direct Save';
                             }
                         }
 
@@ -1567,10 +1567,11 @@ async function downloadNow() {
 
                         const downloadBtn = rowEl.querySelector('.btn-row-download');
                         const itemPostRef = (typeof currentPostUrl !== 'undefined' ? currentPostUrl : (window.currentPostUrl || urlInput || ''));
-                        const isYouTubeItem = !isPhoto && (
-                            (itemPostRef.includes('youtube') || itemPostRef.includes('youtu.be')) ||
+                        const isDirectFreeVideoSave = typeof item.url === 'string' && (item.url.includes('freevideosave.com') || item.url.includes('/download-file') || item.url.includes('googlevideo.com'));
+                        const isYouTubeItem = !isPhoto && !isDirectFreeVideoSave && (
                             (item && (item.resource_content || (item.token && item.token.length > 30))) ||
-                            (typeof item.url === 'string' && (item.url.includes('vidssave.com') || item.url.includes('youtube.com') || item.url.includes('youtu.be') || item.url.startsWith('Z0ve')))
+                            (typeof item.url === 'string' && (item.url.includes('vidssave.com') || item.url.includes('youtube.com') || item.url.includes('youtu.be') || item.url.startsWith('Z0ve'))) ||
+                            ((itemPostRef.includes('youtube') || itemPostRef.includes('youtu.be')) && !(typeof item.url === 'string' && item.url.startsWith('http')))
                         );
 
                         if (isYouTubeItem) {
