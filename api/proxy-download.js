@@ -172,8 +172,22 @@ export default async function handler(request) {
       } catch (pinGrapErr) {}
     }
 
+    // If FreeVideoSave / googlevideo rejects Vercel datacenter IP with 403, unwrap and redirect directly to the user's residential browser IP
+    if (!cdnRes.ok && cdnRes.status !== 206 && (finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
+      let directGv = finalFetchUrl;
+      try {
+        if (directGv.includes('/download-file')) {
+          const parsedFvs = new URL(directGv);
+          const innerUrl = parsedFvs.searchParams.get('url');
+          if (innerUrl && innerUrl.startsWith('http')) {
+            directGv = innerUrl;
+          }
+        }
+      } catch (e) {}
+      return Response.redirect(directGv, 302);
+    }
+
     // If failed to stream from origin or fallbacks, return clean error response with CORS
-    // (Never 302 redirect to raw googlevideo / media streams, which forces the browser to open a black-screen player or fail with CORS)
     if (!cdnRes.ok && cdnRes.status !== 206) {
       return new Response(
         JSON.stringify({

@@ -562,18 +562,21 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
 
 // Bulletproof Browser File Downloader (Direct Stream to Disk)
 // Uses a single programmatic anchor click to guarantee exactly 1 file is downloaded
-function triggerBrowserFileDownload(downloadUrl, filename) {
+function triggerBrowserFileDownload(downloadUrl, filename, openInBlank = false) {
     if (!downloadUrl) return;
 
     try {
         const a = document.createElement('a');
         a.style.display = 'none';
         a.href = downloadUrl;
+        if (openInBlank) {
+            a.target = '_blank';
+        }
         if (filename) {
             a.download = filename;
             a.setAttribute('download', filename);
         }
-        a.rel = 'noreferrer';
+        a.rel = 'noopener noreferrer';
         a.referrerPolicy = 'no-referrer';
         document.body.appendChild(a);
         a.click();
@@ -716,10 +719,11 @@ async function triggerDirectDownload(streamUrl, filename, btnElement) {
     }
 
     let finalDownloadUrl = resolveDownloadUrl(streamUrl, filename);
+    const openInBlank = typeof streamUrl === 'string' && (streamUrl.includes('freevideosave.com') || streamUrl.includes('googlevideo.com'));
 
     // Trigger direct stream download to disk
     try {
-        triggerBrowserFileDownload(finalDownloadUrl, filename);
+        triggerBrowserFileDownload(finalDownloadUrl, filename, openInBlank);
     } catch (err) {
         console.warn('Download trigger warning:', err);
     }
