@@ -1179,6 +1179,45 @@ async function downloadNow() {
             const titleEl = document.getElementById('videoTitle');
             if (titleEl) titleEl.textContent = currentTitle;
 
+            // Render clean Creator / Description block when available (e.g. fdown.net Facebook model)
+            if (titleEl && titleEl.parentElement) {
+                let authorEl = document.getElementById('videoAuthorPill');
+                if (!authorEl) {
+                    authorEl = document.createElement('div');
+                    authorEl.id = 'videoAuthorPill';
+                    authorEl.style.cssText = 'font-size:13px; font-weight:700; color:#1877f2; margin-bottom:6px; display:none; align-items:center; gap:6px;';
+                    titleEl.parentElement.insertBefore(authorEl, titleEl);
+                }
+                if (data.author && data.author !== 'Facebook Creator' && data.author !== 'Social Creator') {
+                    authorEl.innerHTML = '';
+                    if (data.platform === 'facebook') {
+                        const fbIco = document.createElement('i');
+                        fbIco.className = 'fa-brands fa-facebook';
+                        authorEl.appendChild(fbIco);
+                    }
+                    const authorSpan = document.createElement('span');
+                    authorSpan.textContent = data.author;
+                    authorEl.appendChild(authorSpan);
+                    authorEl.style.display = 'inline-flex';
+                } else {
+                    authorEl.style.display = 'none';
+                }
+
+                let descEl = document.getElementById('videoDescriptionText');
+                if (!descEl) {
+                    descEl = document.createElement('div');
+                    descEl.id = 'videoDescriptionText';
+                    descEl.style.cssText = 'font-size:13px; color:#64748b; line-height:1.5; margin-top:6px; margin-bottom:8px; display:none;';
+                    titleEl.insertAdjacentElement('afterend', descEl);
+                }
+                if (data.description && data.description.trim() && data.description.trim() !== currentTitle.trim()) {
+                    descEl.textContent = data.description.length > 160 ? data.description.slice(0, 157) + '...' : data.description;
+                    descEl.style.display = 'block';
+                } else {
+                    descEl.style.display = 'none';
+                }
+            }
+
             const durationEl = document.getElementById('videoDuration');
             if (durationEl) {
                 durationEl.textContent = data.duration ? `Duration: ${data.duration}` : 'HD Quality Available';
@@ -1186,7 +1225,7 @@ async function downloadNow() {
 
             const platformBadge = document.getElementById('platformBadge');
             if (platformBadge) {
-                platformBadge.textContent = data.source ? data.source.toUpperCase() : 'MEDIA';
+                platformBadge.textContent = data.source ? data.source.toUpperCase() : (data.platform ? data.platform.toUpperCase() : 'MEDIA');
             }
 
             // Ensure bulletproof modern SaveFrom + Antigravity styles are active
@@ -1440,6 +1479,20 @@ async function downloadNow() {
 
                 // Handle multi-resolution streams
                 if (data.results && data.results.length > 0) {
+                    const isFacebookModel = (data.platform === 'facebook');
+                    let fbExtraContainer = null;
+                    let fbExtraCount = 0;
+
+                    if (isFacebookModel) {
+                        const hasExtras = data.results.some(r => r.type === 'audio' || r.type === 'photo');
+                        if (hasExtras) {
+                            fbExtraContainer = document.createElement('div');
+                            fbExtraContainer.id = 'fbMoreOptionsDrawer';
+                            fbExtraContainer.style.display = 'none';
+                            fbExtraContainer.style.marginTop = '8px';
+                        }
+                    }
+
                     data.results.forEach((item, index) => {
                         const rowEl = document.createElement('div');
                         const isPrimary = index === 0;
@@ -1479,7 +1532,11 @@ async function downloadNow() {
                         } else {
                             if (item.has_audio !== false) {
                                 soundBadge = '<span class="sound-tag"><i class="fa-solid fa-volume-high"></i> Sound On</span>';
-                                subText = 'Full HD Video with Audio Included';
+                                if (isFacebookModel) {
+                                    subText = isPrimary ? 'Highest Quality Facebook HD Stream' : 'Standard Definition Facebook Stream';
+                                } else {
+                                    subText = 'Full HD Video with Audio Included';
+                                }
                             } else {
                                 soundBadge = '<span class="sound-tag muted"><i class="fa-solid fa-volume-xmark"></i> Video Only</span>';
                                 subText = 'Muted Video Stream';
@@ -1536,8 +1593,30 @@ async function downloadNow() {
                             downloadBtn.click();
                         });
 
-                        container.appendChild(rowEl);
+                        if (isFacebookModel && fbExtraContainer && (isAudio || isPhoto)) {
+                            fbExtraContainer.appendChild(rowEl);
+                            fbExtraCount += 1;
+                        } else {
+                            container.appendChild(rowEl);
+                        }
                     });
+
+                    if (isFacebookModel && fbExtraContainer && fbExtraCount > 0) {
+                        const toggleBtn = document.createElement('button');
+                        toggleBtn.type = 'button';
+                        toggleBtn.className = 'btn-action-small';
+                        toggleBtn.style.cssText = 'margin: 6px auto 4px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9999px; background: #f1f5f9; color: #334155; font-weight: 600; font-size: 13px; border: 1px solid #e2e8f0; cursor: pointer;';
+                        toggleBtn.innerHTML = '<span>More Options (Audio MP3 & Cover)</span> <i class="fa-solid fa-chevron-down"></i>';
+                        toggleBtn.addEventListener('click', () => {
+                            const isHidden = fbExtraContainer.style.display === 'none';
+                            fbExtraContainer.style.display = isHidden ? 'block' : 'none';
+                            toggleBtn.innerHTML = isHidden
+                                ? '<span>Hide More Options</span> <i class="fa-solid fa-chevron-up"></i>'
+                                : '<span>More Options (Audio MP3 & Cover)</span> <i class="fa-solid fa-chevron-down"></i>';
+                        });
+                        container.appendChild(toggleBtn);
+                        container.appendChild(fbExtraContainer);
+                    }
                 }
             }
 

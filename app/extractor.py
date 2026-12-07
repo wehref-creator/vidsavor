@@ -1,5 +1,6 @@
 import re
 import math
+import html as html_lib
 import logging
 import urllib.parse
 import base64
@@ -99,10 +100,14 @@ def canonicalize_url(raw_url: str) -> str:
                     break
         except Exception:
             pass
-    elif any(short in url.lower() for short in ['fb.watch', 't.co', 'bit.ly', 'vm.tiktok.com', 'vt.tiktok.com']):
+    elif any(short in url.lower() for short in ['fb.watch', 'fb.me', 'facebook.com/share/', 't.co', 'bit.ly', 'vm.tiktok.com', 'vt.tiktok.com']):
         try:
             s = requests.Session()
-            s.headers.update({'User-Agent': USER_AGENT})
+            s.headers.update({
+                'User-Agent': USER_AGENT,
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.9'
+            })
             resp = s.get(url, allow_redirects=True, timeout=6)
             if resp.url and resp.url.startswith("http"):
                 url = resp.url
@@ -130,9 +135,10 @@ def canonicalize_url(raw_url: str) -> str:
         if url.endswith('?') or url.endswith('&'):
             url = url[:-1]
 
-    # Facebook parameter cleanup
+    # Facebook normalization & parameter cleanup
     if 'facebook.com' in url.lower() or 'fb.com' in url.lower():
-        url = re.sub(r'[?&](mibextid|sfnsn|rdid|ref)=[^&#]*', '', url)
+        url = re.sub(r'^https?://(?:m|mbasic|mobile|touch|web)\.facebook\.com', 'https://www.facebook.com', url, flags=re.IGNORECASE)
+        url = re.sub(r'[?&](mibextid|sfnsn|rdid|ref|fs|paipv|eav)=[^&#]*', '', url)
         if url.endswith('?') or url.endswith('&'):
             url = url[:-1]
 
@@ -1008,123 +1014,414 @@ class MediaExtractor:
         return None
 
     # =========================================================================
-    # 4. FACEBOOK EXTRACTOR
+    # 4. FACEBOOK EXTRACTOR (FDOWN.net HD-Priority Multi-Tier Model)
     # =========================================================================
+    @staticmethod
+    def _decode_fb_url(raw_u: str) -> str:
+        if not raw_u or not isinstance(raw_u, str):
+            return ""
+        u = raw_u.strip().replace(r'\/', '/')
+        u = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), u)
+        u = html_lib.unescape(u)
+        return u.strip()
+
+    @staticmethod
+    def _clean_fb_title(raw_t: str) -> str:
+        if not raw_t or not isinstance(raw_t, str):
+            return ""
+        t = html_lib.unescape(raw_t).strip()
+        t = re.sub(r'\s*\|\s*(?:Facebook|Watch|Reels?)\s*$', '', t, flags=re.IGNORECASE).strip()
+        # Strip leading view/reaction metrics like "24M views · 76K reactions | "
+        t = re.sub(r'^\s*[\d.,]+\s*[KMBkmb]?\s+(?:views?|plays?)\s*(?:[·•|\-]\s*[\d.,]+\s*[KMBkmb]?\s+(?:reactions?|likes?|comments?|shares?)\s*)*\|\s*', '', t, flags=re.IGNORECASE).strip()
+        t = re.sub(r'^\s*[\d.,]+\s*[KMBkmb]?\s+(?:reactions?|likes?|shares?|comments?)\s*(?:[·•|\-]\s*[\d.,]+\s*[KMBkmb]?\s+(?:reactions?|likes?|shares?|comments?)\s*)*\|\s*', '', t, flags=re.IGNORECASE).strip()
+        t = re.sub(r'\s*\|\s*[^|]{1,40}\s+on\s+Reels\s*$', '', t, flags=re.IGNORECASE).strip()
+        bad_titles = {'facebook', 'video facebook', 'watch', 'reels', 'log in or sign up to view', 'log into facebook', 'log in to facebook', 'error', 'page not found', 'content not found'}
+        tl = t.lower()
+        if tl in bad_titles or tl.startswith('log in') or tl.startswith('sign up'):
+            return ""
+        return t
+
+    @staticmethod
+    def _parse_fb_efg(u: str) -> Dict[str, Any]:
+        """Decode Facebook efg / bitrate metadata from fbcdn URLs."""
+        info: Dict[str, Any] = {"height": 0, "bitrate": 0, "tag": ""}
+        try:
+            parsed = urllib.parse.urlparse(u)
+            qs = urllib.parse.parse_qs(parsed.query)
+            if qs.get('bitrate'):
+                info["bitrate"] = int(qs['bitrate'][0])
+            if qs.get('tag'):
+                info["tag"] = qs['tag'][0].lower()
+            if qs.get('efg'):
+                efg_b64 = urllib.parse.unquote(qs['efg'][0])
+                efg_b64 += '=' * (-len(efg_b64) % 4)
+                efg_json = json.loads(base64.b64decode(efg_b64).decode('utf-8', errors='ignore'))
+                vtag = str(efg_json.get('vencode_tag') or '')
+                if '.1080.' in vtag or '1080p' in vtag.lower():
+                    info["height"] = 1080
+                elif '.1280.' in vtag or '.720.' in vtag or '720p' in vtag.lower() or '.hd' in vtag.lower():
+                    info["height"] = 720
+                elif '.sd' in vtag.lower():
+                    info["height"] = 360
+        except Exception:
+            pass
+        return info
+
+    @staticmethod
+    def _probe_fb_bytes(u: str, duration_sec: Optional[float] = None) -> int:
+        """Probe exact Content-Length via fast HEAD, with bitrate*duration estimate fallback."""
+        if not u or not u.startswith('http'):
+            return 0
+        try:
+            target = unpack_token_url(u)
+            if 'fbcdn.net' in target.lower() or 'fbsbx.com' in target.lower():
+                h_resp = requests.head(target, headers={'User-Agent': USER_AGENT}, timeout=2.0, allow_redirects=True)
+                cl = h_resp.headers.get('Content-Length')
+                if cl and cl.isdigit() and int(cl) > 0:
+                    return int(cl)
+        except Exception:
+            pass
+        # Fallback estimate from bitrate + duration
+        efg = MediaExtractor._parse_fb_efg(u)
+        if efg["bitrate"] > 0 and duration_sec and duration_sec > 0:
+            return int((efg["bitrate"] / 8.0) * duration_sec)
+        return 0
+
+    def _scrape_fb_html_sources(self, url: str) -> Dict[str, Any]:
+        """Scrape HD/SD streams and rich metadata from Facebook page & embedded player."""
+        nav_headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Sec-Fetch-Site': 'none',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Dest': 'document',
+        }
+        hd_urls: List[str] = []
+        sd_urls: List[str] = []
+        thumb = ""
+        title = ""
+        description = ""
+        author = ""
+        duration_sec: Optional[float] = None
+
+        candidate_endpoints = [url]
+        if 'facebook.com' in url.lower() and '/plugins/video.php' not in url.lower():
+            candidate_endpoints.append(f"https://www.facebook.com/plugins/video.php?href={urllib.parse.quote(url, safe='')}&show_text=0")
+
+        for idx, endpoint in enumerate(candidate_endpoints):
+            # Skip plugin endpoint if direct already found both HD & metadata
+            if idx > 0 and hd_urls and title:
+                break
+            try:
+                r = requests.get(endpoint, headers=nav_headers, timeout=6, allow_redirects=True)
+                if r.status_code != 200 or not r.text:
+                    continue
+                text = r.text.replace(r'\/', '/')
+
+                # 1. Extract progressive_urls JSON blocks
+                for m in re.finditer(r'"progressive_url"\s*:\s*"([^"]+)"[^\}]{0,300}?"quality"\s*:\s*"([^"]+)"', text):
+                    u_dec = self._decode_fb_url(m.group(1))
+                    q_val = m.group(2).upper()
+                    if u_dec.startswith('http'):
+                        if 'HD' in q_val:
+                            if u_dec not in hd_urls: hd_urls.append(u_dec)
+                        else:
+                            if u_dec not in sd_urls: sd_urls.append(u_dec)
+
+                # 2. Extract classic & modern native HD keys
+                for pat in [
+                    r'"browser_native_hd_url"\s*:\s*"([^"]+)"',
+                    r'"playable_url_quality_hd"\s*:\s*"([^"]+)"',
+                    r'"hd_src_no_ratelimit"\s*:\s*"([^"]+)"',
+                    r'"hd_src"\s*:\s*"([^"]+)"',
+                ]:
+                    for match_u in re.findall(pat, text):
+                        u_dec = self._decode_fb_url(match_u)
+                        if u_dec.startswith('http') and u_dec not in hd_urls:
+                            hd_urls.append(u_dec)
+
+                # 3. Extract SD keys
+                for pat in [
+                    r'"browser_native_sd_url"\s*:\s*"([^"]+)"',
+                    r'"playable_url"\s*:\s*"([^"]+)"',
+                    r'"sd_src_no_ratelimit"\s*:\s*"([^"]+)"',
+                    r'"sd_src"\s*:\s*"([^"]+)"',
+                ]:
+                    for match_u in re.findall(pat, text):
+                        u_dec = self._decode_fb_url(match_u)
+                        if u_dec.startswith('http') and u_dec not in sd_urls and u_dec not in hd_urls:
+                            sd_urls.append(u_dec)
+
+                # 4. Metadata (clean title, description, author, duration, thumbnail)
+                if not author:
+                    for pat in [
+                        r'"ownerName"\s*:\s*"([^"]+)"',
+                        r'"video_owner"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"',
+                        r'"actors"\s*:\s*\[\s*\{\s*"__typename"\s*:\s*"[^"]+"\s*,\s*"name"\s*:\s*"([^"]+)"',
+                    ]:
+                        am = re.search(pat, text)
+                        if am:
+                            cand_author = html_lib.unescape(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), am.group(1))).strip()
+                            if cand_author and cand_author.lower() not in ('facebook', 'watch', 'reels'):
+                                author = cand_author
+                                break
+                            elif cand_author and not author:
+                                author = cand_author
+
+                if duration_sec is None:
+                    dm = re.search(r'"playable_duration_in_ms"\s*:\s*([0-9]+)', text)
+                    if dm:
+                        ms_val = int(dm.group(1))
+                        if ms_val > 0:
+                            duration_sec = ms_val / 1000.0
+
+                if not description:
+                    for pat in [
+                        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
+                        r'"message"\s*:\s*\{\s*"text"\s*:\s*"([^"]+)"',
+                    ]:
+                        descm = re.search(pat, text)
+                        if descm:
+                            cleaned_d = self._clean_fb_title(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), descm.group(1)))
+                            if cleaned_d:
+                                description = cleaned_d
+                                break
+
+                if not title:
+                    for pat in [
+                        r'<title[^>]*>([^<]+)</title>',
+                        r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']',
+                    ]:
+                        tm = re.search(pat, text)
+                        if tm:
+                            cleaned_t = self._clean_fb_title(tm.group(1))
+                            if cleaned_t:
+                                title = cleaned_t
+                                break
+
+                if not thumb:
+                    for pat in [
+                        r'"preferred_thumbnail"\s*:\s*\{\s*"image"\s*:\s*\{\s*"uri"\s*:\s*"([^"]+)"',
+                        r'"thumbnailImage"\s*:\s*\{\s*"uri"\s*:\s*"([^"]+)"',
+                        r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+                        r'"image"\s*:\s*\{\s*"uri"\s*:\s*"(https://scontent[^"]+)"',
+                    ]:
+                        thm = re.search(pat, text)
+                        if thm:
+                            thumb = self._decode_fb_url(thm.group(1))
+                            if thumb.startswith('http'):
+                                break
+            except Exception as e:
+                logger.warning(f"Facebook HTML endpoint error ({endpoint[:50]}): {e}")
+
+        return {
+            "hd_urls": hd_urls,
+            "sd_urls": sd_urls,
+            "thumb": thumb,
+            "title": title or description,
+            "description": description,
+            "author": author,
+            "duration_sec": duration_sec,
+        }
+
     def _extract_facebook(self, url: str) -> Optional[Dict[str, Any]]:
-        # Tier 1: Hostinger Grapweb Facebook API
-        try:
-            r = requests.post("https://grapweb.com/facebook/api.php", data={"url": url}, timeout=5, headers={'User-Agent': USER_AGENT})
-            if r.status_code == 200:
-                d = r.json()
-                if d.get("status") == "success" and d.get("medias"):
-                    results = []
-                    thumb = unpack_token_url(d.get("thumbnail") or "")
-                    title = d.get("title") or "Facebook Video"
-                    for m in d["medias"]:
-                        target = unpack_token_url(m.get("url"))
-                        if not target:
-                            continue
-                        q = m.get("quality") or "HD Video"
-                        results.append({
-                            "url": target,
-                            "type": "video",
-                            "quality": f"{q} (MP4)",
-                            "format": "mp4",
-                            "has_audio": True,
-                            "size": "HD Stream",
-                            "thumbnail": thumb
-                        })
-                    if thumb:
-                        results.append({
-                            "url": thumb,
-                            "type": "photo",
-                            "quality": "Cover Photo (JPG)",
-                            "format": "jpg",
-                            "size": "Original JPG",
-                            "thumbnail": thumb
-                        })
-                    if results:
-                        return {
-                            "status": "success",
-                            "title": title,
-                            "thumbnail": thumb,
-                            "type": "video",
-                            "download": results[0]["url"],
-                            "author": "Facebook Creator",
-                            "duration": "",
-                            "platform": "facebook",
-                            "results": results
-                        }
-        except Exception as e:
-            logger.warning(f"Facebook Grapweb error: {e}")
+        hd_candidates: List[Dict[str, Any]] = []
+        sd_candidates: List[Dict[str, Any]] = []
+        audio_candidates: List[Dict[str, Any]] = []
 
-        # Tier 2: Direct HTML Scraping for playable URLs
-        try:
-            r = requests.get(url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9'}, timeout=5)
-            text = r.text.replace(r'\/', '/')
-            sd = re.findall(r'"browser_native_sd_url":"([^"]+)"', text) or re.findall(r'"playable_url":"([^"]+)"', text)
-            hd = re.findall(r'"browser_native_hd_url":"([^"]+)"', text) or re.findall(r'"playable_url_quality_hd":"([^"]+)"', text)
-            thumb_m = re.findall(r'"preferred_thumbnail":\{"image":\{"uri":"([^"]+)"', text) or re.findall(r'property="og:image" content="([^"]+)"', text)
-            title_m = re.findall(r'<title>([^<]+)</title>', text)
+        # Step 1: Direct Facebook HTML & Plugin Extraction (gives native fbcdn.net HD/SD + clean metadata)
+        scraped = self._scrape_fb_html_sources(url)
+        thumb = scraped.get("thumb") or ""
+        title = scraped.get("title") or ""
+        description = scraped.get("description") or ""
+        author = scraped.get("author") or ""
+        duration_sec = scraped.get("duration_sec")
 
-            results = []
-            thumb = thumb_m[0] if thumb_m else ""
-            title = title_m[0] if title_m else "Facebook Video"
+        for u in scraped.get("hd_urls", []):
+            hd_candidates.append({"url": u, "height": self._parse_fb_efg(u).get("height") or 720, "source": "direct_hd"})
+        for u in scraped.get("sd_urls", []):
+            sd_candidates.append({"url": u, "height": self._parse_fb_efg(u).get("height") or 360, "source": "direct_sd"})
 
-            if hd:
-                results.append({
-                    "url": hd[0],
-                    "type": "video",
-                    "quality": "720p HD",
-                    "format": "mp4",
-                    "has_audio": True,
-                    "size": "HD MP4",
-                    "thumbnail": thumb
-                })
-            if sd and (not hd or sd[0] != hd[0]):
-                results.append({
-                    "url": sd[0],
-                    "type": "video",
-                    "quality": "360p SD",
-                    "format": "mp4",
-                    "has_audio": True,
-                    "size": "SD MP4",
-                    "thumbnail": thumb
-                })
-            if thumb:
-                results.append({
-                    "url": thumb,
-                    "type": "photo",
-                    "quality": "Cover Photo",
-                    "format": "jpg",
-                    "size": "Original JPG",
-                    "thumbnail": thumb
-                })
-            if results:
-                return {
-                    "status": "success",
-                    "title": title,
-                    "thumbnail": thumb,
-                    "type": "video",
-                    "download": results[0]["url"],
-                    "author": "Facebook Creator",
-                    "duration": "",
-                    "platform": "facebook",
-                    "results": results
-                }
-        except Exception as e:
-            logger.warning(f"Facebook HTML scraping error: {e}")
+        # Step 2: yt-dlp (runs if HD is still missing or metadata is incomplete)
+        if not hd_candidates or not title:
+            try:
+                with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
+                    info = ydl.extract_info(url, download=False)
+                    if info:
+                        if not title:
+                            title = self._clean_fb_title(info.get('title') or info.get('description') or "")
+                        if not description:
+                            description = self._clean_fb_title(info.get('description') or "")
+                        if not author or author.lower() == 'facebook':
+                            author = info.get('uploader') or info.get('channel') or author
+                        if not duration_sec and info.get('duration'):
+                            duration_sec = float(info['duration'])
+                        if not thumb:
+                            thumb = info.get('thumbnail') or ""
 
-        # Tier 3: yt-dlp
-        try:
-            with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
-                info = ydl.extract_info(url, download=False)
-                if info:
-                    parsed = self._parse_info(info, 'facebook', url)
-                    if parsed and parsed.get('results'):
-                        return parsed
-        except Exception as e:
-            logger.warning(f"Facebook yt-dlp error: {e}")
+                        for f in (info.get('formats') or []):
+                            fu = f.get('url')
+                            if not fu:
+                                continue
+                            fid = str(f.get('format_id') or '').lower()
+                            vc = f.get('vcodec')
+                            ac = f.get('acodec')
+                            h = f.get('height') or self._parse_fb_efg(fu).get("height") or 0
+                            tbr = f.get('tbr') or 0
+                            fsize = f.get('filesize') or f.get('filesize_approx') or 0
+
+                            if vc == 'none' and ac not in [None, 'none']:
+                                audio_candidates.append({"url": fu, "abr": int(f.get('abr') or 128), "bytes": int(fsize or 0)})
+                            elif ac != 'none':  # Combined stream with audio
+                                is_hd = ('hd' in fid) or (h >= 720) or ('tag=hd' in fu.lower())
+                                item = {"url": fu, "height": h or (720 if is_hd else 360), "tbr": tbr, "bytes": int(fsize or 0), "source": f"ytdlp_{fid}"}
+                                if is_hd:
+                                    hd_candidates.append(item)
+                                else:
+                                    sd_candidates.append(item)
+            except Exception as e:
+                logger.warning(f"Facebook yt-dlp error: {e}")
+
+        # Step 3: Grapweb Facebook API fallback (essential when datacenter IP hits Facebook login wall or lacks HD)
+        if not hd_candidates:
+            try:
+                r = requests.post("https://grapweb.com/facebook/api.php", data={"url": url}, timeout=7, headers={'User-Agent': USER_AGENT})
+                if r.status_code == 200:
+                    d = r.json()
+                    if d.get("status") == "success" and d.get("medias"):
+                        gw_thumb = unpack_token_url(d.get("thumbnail") or "")
+                        if not thumb and gw_thumb:
+                            thumb = gw_thumb
+                        if not title:
+                            title = self._clean_fb_title(d.get("title") or "")
+                        for m in d["medias"]:
+                            raw_m_url = m.get("url")
+                            if not raw_m_url:
+                                continue
+                            unpacked = unpack_token_url(raw_m_url)
+                            q_str = str(m.get("quality") or "").lower()
+                            is_hd = bool(m.get("is_hd")) or ('hd' in q_str) or ('1080' in q_str) or ('720' in q_str)
+                            h = 1080 if '1080' in q_str else (720 if is_hd else 360)
+                            item = {"url": raw_m_url, "unpacked": unpacked, "height": h, "bytes": 0, "source": "grapweb"}
+                            if is_hd:
+                                hd_candidates.append(item)
+                            else:
+                                sd_candidates.append(item)
+            except Exception as e:
+                logger.warning(f"Facebook Grapweb error: {e}")
+
+        # Deduplicate & probe actual byte sizes to guarantee the largest HD stream is #1
+        def dedup_and_probe(cands: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+            seen = set()
+            out = []
+            for c in cands:
+                key = unpack_token_url(c.get("unpacked") or c["url"])
+                if not key or key in seen:
+                    continue
+                seen.add(key)
+                b = c.get("bytes") or self._probe_fb_bytes(key, duration_sec)
+                c["bytes"] = b
+                out.append(c)
+            out.sort(key=lambda x: (x.get("bytes", 0), x.get("height", 0), x.get("tbr", 0)), reverse=True)
+            return out
+
+        hd_sorted = dedup_and_probe(hd_candidates)
+        sd_sorted = dedup_and_probe(sd_candidates)
+
+        # Cross-check: if a candidate in sd_sorted is actually much larger than hd_sorted[0], ensure largest is HD
+        if hd_sorted and sd_sorted and sd_sorted[0]["bytes"] > hd_sorted[0]["bytes"] and hd_sorted[0]["bytes"] > 0:
+            hd_sorted, sd_sorted = sd_sorted, hd_sorted
+
+        results: List[Dict[str, Any]] = []
+        seen_final_urls = set()
+
+        if hd_sorted:
+            top_hd = hd_sorted[0]
+            seen_final_urls.add(unpack_token_url(top_hd.get("unpacked") or top_hd["url"]))
+            hd_h = top_hd.get("height") or 720
+            hd_label = "Download Video in HD Quality (1080p)" if hd_h >= 1080 else "Download Video in HD Quality"
+            hd_size = human_filesize(top_hd["bytes"]) if top_hd["bytes"] > 0 else estimate_stream_size(hd_h, duration_sec)
+            results.append({
+                "url": top_hd["url"],
+                "type": "video",
+                "quality": hd_label,
+                "format": "mp4",
+                "has_audio": True,
+                "height": hd_h,
+                "size": hd_size,
+                "thumbnail": thumb
+            })
+
+        # Add remaining distinct HD or SD streams as Normal Quality
+        for s in (hd_sorted[1:] + sd_sorted):
+            s_key = unpack_token_url(s.get("unpacked") or s["url"])
+            if s_key in seen_final_urls:
+                continue
+            seen_final_urls.add(s_key)
+            s_size = human_filesize(s["bytes"]) if s["bytes"] > 0 else estimate_stream_size(360, duration_sec)
+            results.append({
+                "url": s["url"],
+                "type": "video",
+                "quality": "Download Video in Normal Quality",
+                "format": "mp4",
+                "has_audio": True,
+                "height": s.get("height") or 360,
+                "size": s_size,
+                "thumbnail": thumb
+            })
+            break  # One clean Normal Quality option matching fdown.net model
+
+        # Add Original Audio (MP3) under More Options
+        if audio_candidates:
+            best_aud = max(audio_candidates, key=lambda x: x.get("abr", 0))
+            aud_size = human_filesize(best_aud["bytes"]) if best_aud["bytes"] > 0 else estimate_stream_size(0, duration_sec, is_audio=True, abr=best_aud["abr"])
+            results.append({
+                "url": best_aud["url"],
+                "type": "audio",
+                "quality": "Original Audio (MP3)",
+                "format": "mp3",
+                "has_audio": True,
+                "size": aud_size,
+                "thumbnail": thumb
+            })
+        elif results:
+            results.append({
+                "url": results[0]["url"],
+                "type": "audio",
+                "quality": "Original Audio (MP3)",
+                "format": "mp3",
+                "has_audio": True,
+                "size": estimate_stream_size(0, duration_sec, is_audio=True, abr=192),
+                "thumbnail": thumb
+            })
+
+        # Add Cover Photo (JPG)
+        if thumb:
+            results.append({
+                "url": thumb,
+                "type": "photo",
+                "quality": "Cover Photo (JPG)",
+                "format": "jpg",
+                "has_audio": False,
+                "size": "Original JPG",
+                "thumbnail": thumb
+            })
+
+        if results:
+            final_title = title or description or (f"{author} Facebook Video" if author else "Facebook HD Video")
+            return {
+                "status": "success",
+                "title": final_title,
+                "description": description if description and description != final_title else "",
+                "thumbnail": thumb,
+                "type": "video",
+                "download": results[0]["url"],
+                "author": author or "Facebook Creator",
+                "duration": format_duration(int(duration_sec)) if duration_sec else "",
+                "platform": "facebook",
+                "results": results
+            }
 
         return None
 
@@ -1738,20 +2035,32 @@ class MediaExtractor:
                     "thumbnail": thumbnail
                 })
             elif is_combined:
-                eff_h = height if height > 0 else max_height
+                fid_l = format_id.lower()
+                if height > 0:
+                    eff_h = height
+                elif '1080' in fid_l or '1080' in format_note:
+                    eff_h = 1080
+                elif 'hd' in fid_l or '720' in fid_l or 'tag=hd' in stream_url.lower():
+                    eff_h = 720
+                elif 'sd' in fid_l or '360' in fid_l or 'tag=sd' in stream_url.lower():
+                    eff_h = 360
+                else:
+                    eff_h = max_height
                 size_label = human_filesize(size_bytes) if (size_bytes and size_bytes > 0) else estimate_stream_size(eff_h, duration_sec, is_audio=False)
                 if eff_h >= 1080:
                     label = f"{eff_h}p Full HD"
                 elif eff_h >= 720:
                     label = f"{eff_h}p HD"
                 else:
-                    label = f"{eff_h}p"
+                    label = f"{eff_h}p SD"
                 combined_videos.append({
                     "url": stream_url,
                     "type": "video",
                     "quality": label,
                     "has_audio": True,
                     "height": eff_h,
+                    "tbr": float(f.get('tbr') or 0),
+                    "bytes": int(size_bytes or 0),
                     "format": ext,
                     "size": size_label,
                     "thumbnail": thumbnail
@@ -1770,7 +2079,7 @@ class MediaExtractor:
                     "thumbnail": thumbnail
                 })
 
-        combined_videos.sort(key=lambda x: x.get('height', 0), reverse=True)
+        combined_videos.sort(key=lambda x: (x.get('height', 0), x.get('bytes', 0), x.get('tbr', 0)), reverse=True)
         seen_h = set()
         for v in combined_videos:
             h = v.get('height', 0)
