@@ -571,8 +571,7 @@ function triggerBrowserFileDownload(downloadUrl, filename, openInBlank = false) 
         a.href = downloadUrl;
         if (openInBlank) {
             a.target = '_blank';
-        }
-        if (filename) {
+        } else if (filename) {
             a.download = filename;
             a.setAttribute('download', filename);
         }
