@@ -124,54 +124,6 @@ export default async function handler(request) {
       });
     }
 
-    // High-Reliability Fallback 1: Use user's dedicated grapweb.com/tiktok/download.php engine for TikTok
-    if (!cdnRes.ok && (domain.includes('tiktok') || domain.includes('byteoversea') || domain.includes('tikwm') || domain.includes('ibytedtos'))) {
-      try {
-        const ext = cleanFilename.split('.').pop() || 'mp4';
-        const grapwebUrl = `https://grapweb.com/tiktok/download.php?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(cleanFilename)}&ext=${encodeURIComponent(ext)}`;
-        const grapRes = await fetch(grapwebUrl, {
-          method: request.method === 'HEAD' ? 'HEAD' : 'GET',
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' },
-          redirect: 'follow',
-        });
-        if (grapRes.ok || grapRes.status === 206) {
-          cdnRes = grapRes;
-        }
-      } catch (grapErr) {}
-    }
-
-    // High-Reliability Fallback 2: Use user's dedicated grapweb.com/facebook/download.php engine for Instagram & Facebook
-    if (!cdnRes.ok && (domain.includes('instagram') || domain.includes('cdninstagram') || domain.includes('facebook') || domain.includes('fbcdn'))) {
-      try {
-        const ext = cleanFilename.split('.').pop() || 'mp4';
-        const fbGrapwebUrl = `https://grapweb.com/facebook/download.php?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(cleanFilename)}&ext=${encodeURIComponent(ext)}`;
-        const fbGrapRes = await fetch(fbGrapwebUrl, {
-          method: request.method === 'HEAD' ? 'HEAD' : 'GET',
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' },
-          redirect: 'follow',
-        });
-        if (fbGrapRes.ok || fbGrapRes.status === 206) {
-          cdnRes = fbGrapRes;
-        }
-      } catch (fbGrapErr) {}
-    }
-
-    // High-Reliability Fallback 3: Use user's dedicated grapweb.com/pinterest/download.php engine for Pinterest
-    if (!cdnRes.ok && (domain.includes('pinimg.com') || domain.includes('pinterest'))) {
-      try {
-        const ext = cleanFilename.split('.').pop() || 'jpg';
-        const pinGrapwebUrl = `https://grapweb.com/pinterest/download.php?url=${encodeURIComponent(targetUrl)}&title=${encodeURIComponent(cleanFilename)}&ext=${encodeURIComponent(ext)}`;
-        const pinGrapRes = await fetch(pinGrapwebUrl, {
-          method: request.method === 'HEAD' ? 'HEAD' : 'GET',
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' },
-          redirect: 'follow',
-        });
-        if (pinGrapRes.ok || pinGrapRes.status === 206) {
-          cdnRes = pinGrapRes;
-        }
-      } catch (pinGrapErr) {}
-    }
-
     // If FreeVideoSave / googlevideo rejects Vercel datacenter IP with 403, unwrap and redirect directly to the user's residential browser IP
     if (!cdnRes.ok && cdnRes.status !== 206 && (finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
       let directGv = finalFetchUrl;

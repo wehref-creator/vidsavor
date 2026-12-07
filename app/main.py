@@ -91,9 +91,7 @@ async def resolve_youtube(
     task_id: Optional[str] = Query(None)
 ):
     """
-    Resolves YouTube video streams into high-speed unthrottled direct downloads
-    using the Grapweb & VidSSave direct attachment engine with yt-dlp fallback.
-    Guaranteed to return in under 3 seconds with real MP4 & MP3 download links.
+    Resolves YouTube video streams into direct downloads using yt-dlp.
     """
     body_data = {}
     if request.method == "POST":
@@ -135,58 +133,7 @@ async def resolve_youtube(
     if not yt_url:
         return JSONResponse({"status": "error", "message": "Could not identify YouTube video URL"}, status_code=200)
 
-    # Primary: Grapweb Direct Stream Engine (Instant VidSSave CDN Direct Attachment)
-    try:
-        gw_headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-            'X-Forwarded-For': '103.240.235.10',
-            'X-Real-IP': '103.240.235.10',
-            'Client-IP': '103.240.235.10'
-        }
-        gw_resp = requests.get(
-            f"https://grapweb.com/youtube/api.php?url={urllib.parse.quote(yt_url)}",
-            headers=gw_headers,
-            timeout=7
-        )
-        if gw_resp.ok:
-            gw_data = gw_resp.json()
-            if gw_data.get("status") == "success" and gw_data.get("data"):
-                d = gw_data["data"]
-                if target_ext == "mp3":
-                    audios = d.get("audios", [])
-                    if audios and audios[0].get("download_url"):
-                        return JSONResponse({
-                            "status": "success",
-                            "download_url": audios[0]["download_url"],
-                            "filename": f"{clean_title}.mp3"
-                        })
-                else:
-                    videos = d.get("videos", [])
-                    matched_vid = None
-                    q_req = clean_format.upper()
-
-                    for v in videos:
-                        v_q = (v.get("quality") or "").upper()
-                        if q_req in v_q and v.get("download_url"):
-                            matched_vid = v
-                            break
-
-                    if not matched_vid and videos:
-                        for v in videos:
-                            if v.get("download_url"):
-                                matched_vid = v
-                                break
-
-                    if matched_vid and matched_vid.get("download_url"):
-                        return JSONResponse({
-                            "status": "success",
-                            "download_url": matched_vid["download_url"],
-                            "filename": f"{clean_title}.mp4"
-                        })
-    except Exception as gw_err:
-        logger.warning(f"Grapweb resolve error: {gw_err}")
-
-    # Fallback to direct yt-dlp progressive stream
+    # Direct yt-dlp progressive stream
     try:
         import yt_dlp
         ydl_opts = {

@@ -187,8 +187,8 @@ def unpack_token_url(url: Optional[str]) -> str:
         return "" if url is None else url
 
     url = url.strip()
-    # Preserve signed download gateways (rapidcdn, grapweb, snapcdn) without unpacking
-    if any(k in url for k in ['rapidcdn.app', 'grapweb.com', 'download.php']):
+    # Preserve signed download gateways (rapidcdn, snapcdn) without unpacking
+    if any(k in url for k in ['rapidcdn.app', 'download.php']):
         return url
 
     if "token=" in url:
@@ -511,67 +511,6 @@ class MediaExtractor:
         except Exception as e:
             logger.warning(f"YouTube yt-dlp fallback error: {e}")
 
-        # Tier 2: Grapweb Fallback
-        gw_headers = {
-            'User-Agent': USER_AGENT,
-            'X-Forwarded-For': '103.240.235.10',
-            'X-Real-IP': '103.240.235.10',
-            'Client-IP': '103.240.235.10'
-        }
-        for attempt_method in ['GET', 'POST']:
-            try:
-                if attempt_method == 'GET':
-                    gw_resp = requests.get(
-                        f"https://grapweb.com/youtube/api.php?url={urllib.parse.quote(clean_url)}",
-                        headers=gw_headers,
-                        timeout=7
-                    )
-                else:
-                    gw_resp = requests.post(
-                        "https://grapweb.com/youtube/api.php",
-                        data={"url": clean_url},
-                        headers=gw_headers,
-                        timeout=7
-                    )
-                if gw_resp.status_code == 200:
-                    gw_json = gw_resp.json()
-                    if gw_json.get("status") == "success" and gw_json.get("data"):
-                        info = gw_json["data"]
-                        title = info.get("title") or "YouTube Video"
-                        thumbnail = info.get("thumbnail") or (f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg" if video_id else "")
-                        author = info.get("author") or "YouTube Creator"
-                        duration = info.get("durationFormatted") or ""
-                        clean_results = []
-                        for v in info.get("videos", [])[:6]:
-                            dl_val = v.get('download_url') or ''
-                            rc = v.get('resource_content') or ''
-                            if dl_val or rc:
-                                clean_results.append({
-                                    "url": dl_val if dl_val else clean_url,
-                                    "token": rc if rc else dl_val,
-                                    "resource_content": rc,
-                                    "type": "video",
-                                    "quality": v.get('quality') or 'HD MP4',
-                                    "has_audio": True,
-                                    "format": "mp4",
-                                    "size": v.get('sizeFormatted') or 'HD Stream',
-                                    "thumbnail": thumbnail
-                                })
-                        if clean_results:
-                            return {
-                                "status": "success",
-                                "title": title,
-                                "thumbnail": thumbnail,
-                                "type": "video",
-                                "download": clean_results[0]["url"],
-                                "author": author,
-                                "duration": duration,
-                                "platform": "youtube",
-                                "results": clean_results
-                            }
-            except Exception as gw_err:
-                logger.warning(f"Grapweb YouTube {attempt_method} error: {gw_err}")
-
         return None
 
     # =========================================================================
@@ -580,66 +519,6 @@ class MediaExtractor:
     def _extract_tiktok(self, url: str) -> Optional[Dict[str, Any]]:
         # Clean URL query params (?lang=en, etc.)
         clean_url = re.sub(r'[?&].*', '', url).strip()
-
-        # Tier 0: Hostinger Grapweb TikTok API (High Speed, Direct Unwatermarked HD & Audio)
-        try:
-            r = requests.get(f"https://grapweb.com/tiktok/api.php?url={urllib.parse.quote(clean_url)}", timeout=7, headers={'User-Agent': USER_AGENT})
-            if r.status_code == 200:
-                d = r.json()
-                if d.get("status") == "success" and d.get("medias"):
-                    title = d.get("title") or "TikTok Video Without Watermark"
-                    thumb = d.get("thumbnail") or ""
-                    author_obj = d.get("author") or {}
-                    author = author_obj.get("name") or author_obj.get("username") or "TikTok Creator"
-                    results = []
-                    seen_urls = set()
-
-                    for m in d["medias"]:
-                        m_url = m.get("url")
-                        if not m_url or m_url in seen_urls:
-                            continue
-                        seen_urls.add(m_url)
-                        q = m.get("quality") or "HD No Watermark"
-                        fmt = (m.get("format") or "mp4").lower()
-                        is_aud = (fmt == "mp3" or "audio" in q.lower())
-                        dl_endpoint = f"https://grapweb.com/tiktok/download.php?url={urllib.parse.quote(m_url)}&title={urllib.parse.quote(title)}&ext={fmt}"
-                        results.append({
-                            "url": dl_endpoint,
-                            "type": "audio" if is_aud else "video",
-                            "quality": q,
-                            "format": fmt,
-                            "has_audio": True,
-                            "size": "Original HD Stream",
-                            "thumbnail": thumb
-                        })
-
-                    if thumb and thumb not in seen_urls:
-                        results.append({
-                            "url": thumb,
-                            "type": "photo",
-                            "quality": "Cover Photo (JPG)",
-                            "format": "jpg",
-                            "has_audio": False,
-                            "size": "Original JPG",
-                            "thumbnail": thumb
-                        })
-
-                    # ONLY return success if at least one actual video stream was found
-                    if results and any(r_item.get("type") == "video" for r_item in results):
-                        main_vid = next((r_item for r_item in results if r_item.get("type") == "video"), results[0])
-                        return {
-                            "status": "success",
-                            "title": title[:100],
-                            "thumbnail": thumb,
-                            "type": "video",
-                            "download": main_vid["url"],
-                            "author": author,
-                            "duration": "",
-                            "platform": "tiktok",
-                            "results": results
-                        }
-        except Exception as gw_err:
-            logger.warning(f"TikTok Grapweb error: {gw_err}")
 
         # Tier 1: FreeVideoSave High-Speed Direct Stream Extractor
         try:
@@ -793,60 +672,6 @@ class MediaExtractor:
                     }
         except Exception as e:
             logger.warning(f"TikTok SSSTik error: {e}")
-
-        # Tier 2: Hostinger Grapweb TikTok POST API (High Speed, Unwatermarked)
-        try:
-            r = requests.post("https://grapweb.com/tiktok/api.php", data={"url": url}, timeout=5, headers={'User-Agent': USER_AGENT})
-            if r.status_code == 200:
-                d = r.json()
-                if d.get("status") == "success" and d.get("medias"):
-                    title = d.get("title") or "TikTok Video Without Watermark"
-                    thumb = d.get("thumbnail") or ""
-                    author_obj = d.get("author") or {}
-                    author = author_obj.get("name") or author_obj.get("username") or "TikTok Creator"
-                    results = []
-
-                    for m in d["medias"]:
-                        m_url = m.get("url")
-                        if not m_url:
-                            continue
-                        q = m.get("quality") or "HD No Watermark"
-                        fmt = (m.get("format") or "mp4").lower()
-                        is_aud = (fmt == "mp3" or "audio" in q.lower())
-                        results.append({
-                            "url": m_url,
-                            "type": "audio" if is_aud else "video",
-                            "quality": q,
-                            "format": fmt,
-                            "has_audio": True,
-                            "size": "Original Stream",
-                            "thumbnail": thumb
-                        })
-
-                    if thumb:
-                        results.append({
-                            "url": thumb,
-                            "type": "photo",
-                            "quality": "Cover Photo (JPG)",
-                            "format": "jpg",
-                            "size": "Original JPG",
-                            "thumbnail": thumb
-                        })
-
-                    if results:
-                        return {
-                            "status": "success",
-                            "title": title[:100],
-                            "thumbnail": thumb,
-                            "type": results[0]["type"],
-                            "download": results[0]["url"],
-                            "author": author,
-                            "duration": "",
-                            "platform": "tiktok",
-                            "results": results
-                        }
-        except Exception as e:
-            logger.warning(f"TikTok Grapweb error: {e}")
 
         # Tier 2: TikWM API
         try:
@@ -1039,43 +864,6 @@ class MediaExtractor:
                             }
         except Exception as e:
             logger.warning(f"Instagram SaveInsta error: {e}")
-
-        # Tier 2: Hostinger Grapweb Instagram API
-        try:
-            r = requests.post("https://grapweb.com/instagram/api.php", data={"url": url}, timeout=5, headers={'User-Agent': USER_AGENT})
-            if r.status_code == 200:
-                d = r.json()
-                if d.get("status") == "success" and d.get("medias"):
-                    results = []
-                    thumb = unpack_token_url(d.get("thumbnail") or "")
-                    for m in d["medias"]:
-                        target = unpack_token_url(m.get("url"))
-                        if not target:
-                            continue
-                        is_v = m.get("type") == "video" or "mp4" in (m.get("format") or "").lower()
-                        results.append({
-                            "url": target,
-                            "type": "video" if is_v else "photo",
-                            "quality": m.get("quality") or ("1080p Full HD" if is_v else "Original Image"),
-                            "format": m.get("format") or ("mp4" if is_v else "jpg"),
-                            "has_audio": is_v,
-                            "size": "Source Stream",
-                            "thumbnail": thumb
-                        })
-                    if results:
-                        return {
-                            "status": "success",
-                            "title": d.get("title") or "Instagram Media",
-                            "thumbnail": thumb,
-                            "type": results[0]["type"],
-                            "download": results[0]["url"],
-                            "author": "Instagram Creator",
-                            "duration": "",
-                            "platform": "instagram",
-                            "results": results
-                        }
-        except Exception as e:
-            logger.warning(f"Instagram Grapweb error: {e}")
 
         # Tier 3: yt-dlp with mobile iOS client headers
         try:
@@ -1366,33 +1154,34 @@ class MediaExtractor:
             except Exception as e:
                 logger.warning(f"Facebook yt-dlp error: {e}")
 
-        # Step 3: Grapweb Facebook API fallback (essential when datacenter IP hits Facebook login wall or lacks HD)
+        # Step 3: FreeVideoSave Facebook fallback (when datacenter IP hits Facebook login wall or lacks HD)
         if not hd_candidates:
             try:
-                r = requests.post("https://grapweb.com/facebook/api.php", data={"url": url}, timeout=7, headers={'User-Agent': USER_AGENT})
-                if r.status_code == 200:
-                    d = r.json()
-                    if d.get("status") == "success" and d.get("medias"):
-                        gw_thumb = unpack_token_url(d.get("thumbnail") or "")
-                        if not thumb and gw_thumb:
-                            thumb = gw_thumb
+                fvs_r = requests.post("https://freevideosave.com/fetch", json={"url": url}, timeout=8, headers={'User-Agent': USER_AGENT})
+                if fvs_r.status_code == 200:
+                    fvs_d = fvs_r.json()
+                    if fvs_d.get("status") == "success" and fvs_d.get("results"):
+                        if not thumb and fvs_d.get("thumbnail"):
+                            thumb = unpack_token_url(fvs_d["thumbnail"])
                         if not title:
-                            title = self._clean_fb_title(d.get("title") or "")
-                        for m in d["medias"]:
-                            raw_m_url = m.get("url")
+                            title = self._clean_fb_title(fvs_d.get("title") or "")
+                        for m in fvs_d["results"]:
+                            raw_m_url = m.get("url") or ""
                             if not raw_m_url:
                                 continue
+                            if raw_m_url.startswith("/"):
+                                raw_m_url = "https://freevideosave.com" + raw_m_url
                             unpacked = unpack_token_url(raw_m_url)
                             q_str = str(m.get("quality") or "").lower()
-                            is_hd = bool(m.get("is_hd")) or ('hd' in q_str) or ('1080' in q_str) or ('720' in q_str)
+                            is_hd = ('hd' in q_str) or ('1080' in q_str) or ('720' in q_str)
                             h = 1080 if '1080' in q_str else (720 if is_hd else 360)
-                            item = {"url": raw_m_url, "unpacked": unpacked, "height": h, "bytes": 0, "source": "grapweb"}
+                            item = {"url": raw_m_url, "unpacked": unpacked, "height": h, "bytes": 0, "source": "fvs"}
                             if is_hd:
                                 hd_candidates.append(item)
                             else:
                                 sd_candidates.append(item)
             except Exception as e:
-                logger.warning(f"Facebook Grapweb error: {e}")
+                logger.warning(f"Facebook FreeVideoSave fallback error: {e}")
 
         # Deduplicate & probe actual byte sizes to guarantee the largest HD stream is #1
         def dedup_and_probe(cands: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -1538,91 +1327,6 @@ class MediaExtractor:
             url = f"https://www.pinterest.com/pin/{pin_id}/"
         else:
             url = re.sub(r'https?://[a-zA-Z0-9_-]+\.pinterest\.com', 'https://www.pinterest.com', url)
-        
-        # Tier 0: Hostinger Grapweb Pinterest API (High Speed, Direct MP4 & High-Res Images)
-        try:
-            gw_r = requests.get(f"https://grapweb.com/pinterest/api.php?url={urllib.parse.quote(url)}", timeout=5, headers={'User-Agent': USER_AGENT})
-            if gw_r.status_code == 200:
-                gw_d = gw_r.json()
-                if gw_d.get("status") == "success":
-                    title = gw_d.get("title") or "Pinterest Media"
-                    thumb = gw_d.get("thumbnail") or ""
-                    results = []
-                    seen_urls = set()
-
-                    raw_medias = gw_d.get("medias") or gw_d.get("results") or []
-                    for m in raw_medias:
-                        if isinstance(m, dict):
-                            m_url = m.get("direct_url") or m.get("url") or m.get("download_url")
-                            if m.get("download_url") and not str(m.get("download_url")).startswith("http"):
-                                m_url = "https://grapweb.com/pinterest/" + str(m.get("download_url")).lstrip('/')
-                            elif m.get("direct_url"):
-                                m_url = m.get("direct_url")
-                        else:
-                            m_url = str(m)
-
-                        if not m_url or m_url in seen_urls:
-                            continue
-                        seen_urls.add(m_url)
-                        q = (m.get("quality") if isinstance(m, dict) else "") or "HD Video / High-Res"
-                        fmt = ((m.get("format") if isinstance(m, dict) else "") or ("mp4" if ".mp4" in m_url else "jpg")).lower()
-                        is_vid = fmt == "mp4" or "video" in q.lower()
-                        results.append({
-                            "url": m_url,
-                            "type": "video" if is_vid else "photo",
-                            "quality": q,
-                            "format": fmt,
-                            "has_audio": True if is_vid else False,
-                            "size": "Original Resolution",
-                            "thumbnail": thumb or m_url
-                        })
-
-                    # If direct download_url given
-                    direct_dl = gw_d.get("download_url") or gw_d.get("video_url") or gw_d.get("url")
-                    if direct_dl and direct_dl not in seen_urls:
-                        if not direct_dl.startswith("http"):
-                            direct_dl = "https://grapweb.com/pinterest/" + direct_dl.lstrip('/')
-                        seen_urls.add(direct_dl)
-                        results.insert(0, {
-                            "url": direct_dl,
-                            "type": "video" if ".mp4" in direct_dl else "photo",
-                            "quality": "Original Media",
-                            "format": "mp4" if ".mp4" in direct_dl else "jpg",
-                            "has_audio": True if ".mp4" in direct_dl else False,
-                            "size": "Source Stream",
-                            "thumbnail": thumb or direct_dl
-                        })
-
-                    if thumb and thumb not in seen_urls:
-                        orig_hd = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', thumb)
-                        results.append({
-                            "url": orig_hd if orig_hd.startswith("http") else thumb,
-                            "type": "photo",
-                            "quality": "Original High-Res Cover (JPG)",
-                            "format": "jpg",
-                            "has_audio": False,
-                            "size": "Original Resolution",
-                            "thumbnail": thumb
-                        })
-
-                    if results:
-                        final_thumb = thumb or results[0].get("thumbnail") or results[0].get("url") or ""
-                        for r_item in results:
-                            if not r_item.get("thumbnail"):
-                                r_item["thumbnail"] = final_thumb
-                        return {
-                            "status": "success",
-                            "title": title,
-                            "thumbnail": final_thumb,
-                            "type": results[0]["type"],
-                            "download": results[0]["url"],
-                            "author": gw_d.get("author") or "Pinterest Creator",
-                            "duration": "",
-                            "platform": "pinterest",
-                            "results": results
-                        }
-        except Exception as gw_pin_err:
-            logger.warning(f"Pinterest Grapweb error: {gw_pin_err}")
 
         # Tier 1 Fallback: Pinterest Official oEmbed
         oe_title = ""
