@@ -81,7 +81,20 @@ export default async function handler(request) {
     }
 
     // Direct Attachment Shortcut: If target URL already provides Content-Disposition: attachment
-    // (VidSSave or SaveNow CDN gateways), redirect directly with 302 so client browser downloads directly from origin CDN.
+    // or is a FreeVideoSave/googlevideo stream (blocked on datacenter IPs), redirect immediately with 302.
+    if (finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com')) {
+      let directGv = finalFetchUrl;
+      try {
+        if (directGv.includes('/download-file')) {
+          const parsedFvs = new URL(directGv);
+          const innerUrl = parsedFvs.searchParams.get('url');
+          if (innerUrl && innerUrl.startsWith('http')) {
+            directGv = innerUrl;
+          }
+        }
+      } catch (e) {}
+      return Response.redirect(directGv, 302);
+    }
     if (finalFetchUrl.includes('vidssave.com') || finalFetchUrl.includes('savenow.to') || finalFetchUrl.includes('lbserver.xyz')) {
       return Response.redirect(finalFetchUrl, 302);
     }

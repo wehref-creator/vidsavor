@@ -543,8 +543,18 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
         return streamUrl;
     }
 
-    // 3. For VidSSave or SaveNow direct links, they require direct residential fetch
-    if (streamUrl.includes('vidssave.com') || streamUrl.includes('savenow.to') || streamUrl.includes('lbserver.xyz')) {
+    // 3. For FreeVideoSave / googlevideo / VidSSave / SaveNow direct links, return direct URL immediately (avoids slow datacenter 403 proxy wait)
+    if (streamUrl.includes('freevideosave.com/download-file')) {
+        try {
+            const parsedFvs = new URL(streamUrl);
+            const innerGv = parsedFvs.searchParams.get('url');
+            if (innerGv && innerGv.startsWith('http')) {
+                return innerGv;
+            }
+        } catch (e) {}
+        return streamUrl;
+    }
+    if (streamUrl.includes('googlevideo.com') || streamUrl.includes('vidssave.com') || streamUrl.includes('savenow.to') || streamUrl.includes('lbserver.xyz')) {
         return streamUrl;
     }
 
