@@ -69,68 +69,257 @@
     color: var(--text-muted);
 }
 
-/* Inline CloudConvert-style Pair Selector Bar */
-.pair-selector-bar {
+/* CloudConvert-Style Dual Hero Format Cards */
+.hero-pair-cards {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: 10px;
-    background: #ffffff;
-    border: 1px solid var(--border-light);
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.fmt-hero-card {
+    min-width: 124px;
+    padding: 14px 18px 12px;
     border-radius: 16px;
-    padding: 10px 16px;
+    background: #ffffff;
+    border: 1.5px solid var(--border-main);
     box-shadow: var(--shadow-card);
-    margin-bottom: 26px;
-}
-
-.pair-label {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-muted);
-}
-
-.pair-select {
-    appearance: none;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-main);
-    border-radius: 10px;
-    padding: 8px 30px 8px 14px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-main);
     cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    transition: border-color 0.2s, background-color 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    transition: all 0.18s ease;
 }
 
-.pair-select:focus,
-.pair-select:hover {
-    outline: none;
-    border-color: var(--text-main);
-    background-color: #ffffff;
+.fmt-hero-card:hover {
+    border-color: #121317;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+}
+
+.fmt-hero-card.target-accent {
+    border-color: rgba(234, 67, 53, 0.55);
+    background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+}
+
+.fmt-hero-card.target-accent .fmt-card-icon {
+    color: #ea4335;
+}
+
+.fmt-card-icon {
+    font-size: 22px;
+    color: var(--text-main);
+}
+
+.fmt-card-code {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: var(--text-main);
+    text-transform: uppercase;
+}
+
+.fmt-card-caret {
+    position: absolute;
+    right: 9px;
+    bottom: 7px;
+    font-size: 10px;
+    color: var(--text-subtle);
+}
+
+.pair-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
 }
 
 .pair-swap-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    border: 1px solid var(--border-light);
+    border: 1.5px solid rgba(234, 67, 53, 0.45);
     background: #ffffff;
-    color: var(--text-muted);
+    color: #ea4335;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
+    box-shadow: var(--shadow-subtle);
 }
 
 .pair-swap-btn:hover {
-    background: var(--text-main);
+    background: #ea4335;
     color: #ffffff;
-    border-color: var(--text-main);
+    border-color: #ea4335;
+}
+
+.pair-to-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--text-subtle);
+}
+
+/* Row Format Trigger Button */
+.row-format-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-main);
+    background: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main);
+    cursor: pointer;
+    text-transform: uppercase;
+    min-width: 96px;
+    justify-content: space-between;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.row-format-btn:hover {
+    border-color: #ea4335;
+    background: #fffafa;
+}
+
+.row-format-btn i.caret {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+/* CloudConvert-Style Searchable Categorized Popover */
+.fmt-popover {
+    position: fixed;
+    z-index: 10050;
+    width: min(440px, 94vw);
+    background: #ffffff;
+    border: 1px solid var(--border-main);
+    border-radius: 16px;
+    box-shadow: 0 22px 55px rgba(18, 19, 23, 0.22);
+    display: none;
+    overflow: hidden;
+    text-align: left;
+}
+
+.fmt-popover.open {
+    display: block;
+}
+
+.fmt-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-light);
+    background: #f8fafc;
+}
+
+.fmt-search-row i {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.fmt-search-row input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-main);
+    outline: none;
+}
+
+.fmt-popover-body {
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    min-height: 210px;
+    max-height: 310px;
+}
+
+.fmt-cat-sidebar {
+    background: #f8fafc;
+    border-right: 1px solid var(--border-light);
+    padding: 6px 0;
+    overflow-y: auto;
+}
+
+.fmt-cat-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.12s, color 0.12s;
+}
+
+.fmt-cat-item:hover,
+.fmt-cat-item.active {
+    background: #ffffff;
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.fmt-cat-item.active {
+    box-shadow: inset 3px 0 0 #ea4335;
+}
+
+.fmt-grid-panel {
+    padding: 12px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    align-content: start;
+}
+
+.fmt-tile-btn {
+    padding: 9px 6px;
+    border-radius: 9px;
+    border: 1px solid var(--border-light);
+    background: #f8fafc;
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    text-transform: uppercase;
+    text-align: center;
+    transition: all 0.14s;
+}
+
+.fmt-tile-btn:hover {
+    border-color: #121317;
+    background: #ffffff;
+}
+
+.fmt-tile-btn.selected {
+    background: #ea4335;
+    border-color: #ea4335;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(234, 67, 53, 0.25);
+}
+
+.fmt-empty-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 24px 10px;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 /* Dropzone Card */

@@ -43,7 +43,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@8..144,-10..0,25..150,400..800,0..100&family=Google+Sans+Code:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
 <link rel="stylesheet" href="/static/css/style.css?v=4.6">
-<link rel="stylesheet" href="/static/css/converter.css?v=1.1">
+<link rel="stylesheet" href="/static/css/converter.css?v=1.2">
 
 <!-- Structured Data Schema for AEO, GEO & Rich Google Results -->
 <script type="application/ld+json">
@@ -356,78 +356,26 @@
             VidSavor File Converter transforms videos, audio, images, PDFs, Word docs, spreadsheets, CSV/JSON/YAML data, and ZIP archives right inside your browser—with zero upload wait and total privacy.
         </p>
 
-        <!-- CloudConvert-style Convert [X] to [Y] Bar -->
-        <div class="pair-selector-bar">
-            <span class="pair-label">Convert</span>
-            <select id="pairFromSelect" class="pair-select" aria-label="Source format">
-                <option value="any">Any File</option>
-                <optgroup label="Video &amp; Audio">
-                    <option value="mp4">MP4</option>
-                    <option value="webm">WEBM</option>
-                    <option value="mov">MOV</option>
-                    <option value="mkv">MKV</option>
-                    <option value="mp3">MP3</option>
-                    <option value="wav">WAV</option>
-                    <option value="m4a">M4A</option>
-                </optgroup>
-                <optgroup label="Images">
-                    <option value="png">PNG</option>
-                    <option value="jpg">JPG</option>
-                    <option value="webp">WEBP</option>
-                    <option value="svg">SVG</option>
-                    <option value="gif">GIF</option>
-                    <option value="bmp">BMP</option>
-                </optgroup>
-                <optgroup label="Documents &amp; Data">
-                    <option value="pdf">PDF</option>
-                    <option value="docx">DOCX</option>
-                    <option value="xlsx">XLSX</option>
-                    <option value="csv">CSV</option>
-                    <option value="json">JSON</option>
-                    <option value="yaml">YAML</option>
-                    <option value="xml">XML</option>
-                    <option value="md">Markdown (MD)</option>
-                    <option value="html">HTML</option>
-                    <option value="zip">ZIP</option>
-                </optgroup>
-            </select>
-
-            <button type="button" id="pairSwapBtn" class="pair-swap-btn" title="Swap formats">
-                <i class="fa-solid fa-arrow-right-arrow-left"></i>
+        <!-- CloudConvert-style Dual Format Cards -->
+        <div class="hero-pair-cards">
+            <button type="button" id="pairFromBtn" class="fmt-hero-card" aria-haspopup="true" aria-label="Choose source format">
+                <i id="pairFromIcon" class="fa-solid fa-file fmt-card-icon"></i>
+                <span id="pairFromLabel" class="fmt-card-code">ANY FILE</span>
+                <i class="fa-solid fa-chevron-down fmt-card-caret"></i>
             </button>
 
-            <span class="pair-label">to</span>
-            <select id="pairToSelect" class="pair-select" aria-label="Target format">
-                <option value="auto">Auto Select</option>
-                <optgroup label="Audio &amp; Video">
-                    <option value="mp3">MP3</option>
-                    <option value="wav">WAV</option>
-                    <option value="mp4">MP4</option>
-                    <option value="webm">WEBM</option>
-                    <option value="gif">GIF</option>
-                </optgroup>
-                <optgroup label="Images &amp; PDF">
-                    <option value="png">PNG</option>
-                    <option value="jpg">JPG</option>
-                    <option value="webp">WEBP</option>
-                    <option value="ico">ICO</option>
-                    <option value="bmp">BMP</option>
-                    <option value="pdf">PDF</option>
-                </optgroup>
-                <optgroup label="Documents &amp; Data">
-                    <option value="txt">TXT</option>
-                    <option value="html">HTML</option>
-                    <option value="md">Markdown (MD)</option>
-                    <option value="docx" disabled>DOCX (Read Input)</option>
-                    <option value="xlsx">XLSX</option>
-                    <option value="csv">CSV</option>
-                    <option value="json">JSON</option>
-                    <option value="yaml">YAML</option>
-                    <option value="xml">XML</option>
-                    <option value="zip">ZIP Archive</option>
-                    <option value="extract">Extract ZIP</option>
-                </optgroup>
-            </select>
+            <div class="pair-connector">
+                <button type="button" id="pairSwapBtn" class="pair-swap-btn" title="Swap formats">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+                <span class="pair-to-tag">TO</span>
+            </div>
+
+            <button type="button" id="pairToBtn" class="fmt-hero-card target-accent" aria-haspopup="true" aria-label="Choose target format">
+                <i id="pairToIcon" class="fa-solid fa-wand-magic-sparkles fmt-card-icon"></i>
+                <span id="pairToLabel" class="fmt-card-code">AUTO</span>
+                <i class="fa-solid fa-chevron-down fmt-card-caret"></i>
+            </button>
         </div>
 
         <!-- Workbench Dropzone & Queue -->
@@ -768,7 +716,19 @@
     </div>
 </div>
 
+<!-- CloudConvert-Style Searchable Format Picker Popover -->
+<div id="formatPickerPopover" class="fmt-popover" role="dialog" aria-label="Select Format">
+    <div class="fmt-search-row">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="fmtSearchInput" placeholder="Search Format (e.g. MP3, WAV, FLAC, MP4, PDF...)" autocomplete="off">
+    </div>
+    <div class="fmt-popover-body">
+        <div id="fmtCatSidebar" class="fmt-cat-sidebar"></div>
+        <div id="fmtGridPanel" class="fmt-grid-panel"></div>
+    </div>
+</div>
+
 <script src="/static/js/app.js?v=20.0"></script>
-<script src="/static/js/converter.js?v=1.0"></script>
+<script src="/static/js/converter.js?v=1.2"></script>
 </body>
 </html>

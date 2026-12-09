@@ -8,10 +8,16 @@
     // ------------------------------------------------------------------
     // 1. Format Catalog & Compatibility Matrix
     // ------------------------------------------------------------------
+    const AUDIO_TARGETS = ['aac', 'aiff', 'flac', 'm4a', 'mp3', 'ogg', 'opus', 'wav', 'wma'];
+    const VIDEO_TARGETS = ['mp4', 'webm', 'mov', 'mkv', 'avi', 'flv', 'gif'];
+    const IMAGE_TARGETS = ['png', 'jpg', 'webp', 'gif', 'bmp', 'ico'];
+    const DOC_TARGETS = ['pdf', 'html', 'md', 'txt'];
+    const DATA_TARGETS = ['xlsx', 'csv', 'tsv', 'json', 'xml', 'yaml', 'html', 'md', 'txt', 'pdf'];
+
     const FORMAT_CATEGORIES = {
         image: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'ico', 'gif', 'svg', 'avif'],
-        audio: ['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac', 'opus'],
-        video: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v'],
+        audio: ['mp3', 'wav', 'm4a', 'ogg', 'aac', 'flac', 'aiff', 'wma', 'opus'],
+        video: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v', 'flv'],
         document: ['pdf', 'docx', 'md', 'html', 'txt'],
         spreadsheet: ['xlsx', 'xls', 'ods', 'csv', 'tsv'],
         data: ['json', 'csv', 'tsv', 'xml', 'yaml', 'yml', 'md', 'html'],
@@ -19,48 +25,61 @@
     };
 
     const TARGET_MATRIX = {
-        png: ['jpg', 'webp', 'pdf', 'ico', 'bmp', 'zip'],
-        jpg: ['png', 'webp', 'pdf', 'ico', 'bmp', 'zip'],
-        jpeg: ['png', 'webp', 'pdf', 'ico', 'bmp', 'zip'],
-        webp: ['png', 'jpg', 'pdf', 'ico', 'bmp', 'zip'],
-        bmp: ['png', 'jpg', 'webp', 'pdf', 'zip'],
-        ico: ['png', 'jpg', 'webp', 'zip'],
-        gif: ['png', 'jpg', 'webp', 'mp4', 'webm', 'zip'],
-        svg: ['png', 'jpg', 'webp', 'pdf', 'zip'],
-        avif: ['png', 'jpg', 'webp', 'pdf', 'zip'],
+        png: ['jpg', 'webp', 'gif', 'bmp', 'ico', 'pdf', 'zip'],
+        jpg: ['png', 'webp', 'gif', 'bmp', 'ico', 'pdf', 'zip'],
+        jpeg: ['png', 'webp', 'gif', 'bmp', 'ico', 'pdf', 'zip'],
+        webp: ['png', 'jpg', 'gif', 'bmp', 'ico', 'pdf', 'zip'],
+        bmp: ['png', 'jpg', 'webp', 'gif', 'ico', 'pdf', 'zip'],
+        ico: ['png', 'jpg', 'webp', 'bmp', 'zip'],
+        gif: ['png', 'jpg', 'webp', 'bmp', 'mp4', 'webm', 'mov', 'pdf', 'zip'],
+        svg: ['png', 'jpg', 'webp', 'bmp', 'ico', 'pdf', 'zip'],
+        avif: ['png', 'jpg', 'webp', 'bmp', 'pdf', 'zip'],
 
-        mp3: ['wav', 'ogg', 'webm', 'zip'],
-        wav: ['mp3', 'ogg', 'webm', 'zip'],
-        m4a: ['mp3', 'wav', 'ogg', 'zip'],
-        ogg: ['mp3', 'wav', 'zip'],
-        aac: ['mp3', 'wav', 'ogg', 'zip'],
-        flac: ['mp3', 'wav', 'ogg', 'zip'],
-        opus: ['mp3', 'wav', 'zip'],
+        mp3: [...AUDIO_TARGETS, 'mp4', 'webm', 'mov', 'zip'],
+        wav: [...AUDIO_TARGETS, 'mp4', 'webm', 'mov', 'zip'],
+        m4a: [...AUDIO_TARGETS, 'mp4', 'webm', 'mov', 'zip'],
+        ogg: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
+        aac: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
+        flac: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
+        aiff: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
+        wma: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
+        opus: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
 
-        mp4: ['mp3', 'wav', 'webm', 'gif', 'mov', 'mkv', 'zip'],
-        webm: ['mp4', 'mp3', 'wav', 'gif', 'mov', 'zip'],
-        mov: ['mp4', 'mp3', 'wav', 'webm', 'gif', 'zip'],
-        mkv: ['mp4', 'mp3', 'wav', 'webm', 'gif', 'zip'],
-        avi: ['mp4', 'mp3', 'wav', 'webm', 'gif', 'zip'],
-        m4v: ['mp4', 'mp3', 'wav', 'webm', 'gif', 'zip'],
+        mp4: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        webm: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        mov: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        mkv: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        avi: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        m4v: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        flv: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
 
-        pdf: ['png', 'jpg', 'txt', 'zip'],
-        docx: ['html', 'txt', 'md', 'pdf', 'zip'],
-        md: ['html', 'txt', 'pdf', 'zip'],
-        html: ['md', 'txt', 'pdf', 'csv', 'json', 'zip'],
-        txt: ['pdf', 'html', 'md', 'zip'],
+        pdf: ['png', 'jpg', 'webp', 'txt', 'zip'],
+        docx: [...DOC_TARGETS, 'zip'],
+        md: [...DOC_TARGETS, 'zip'],
+        html: [...DOC_TARGETS, 'csv', 'json', 'zip'],
+        txt: [...DOC_TARGETS, 'zip'],
 
-        xlsx: ['csv', 'json', 'html', 'xlsx', 'zip'],
-        xls: ['csv', 'xlsx', 'json', 'html', 'zip'],
-        ods: ['csv', 'xlsx', 'json', 'html', 'zip'],
-        csv: ['json', 'xlsx', 'tsv', 'xml', 'yaml', 'html', 'md', 'zip'],
-        tsv: ['csv', 'json', 'xlsx', 'xml', 'html', 'md', 'zip'],
-        json: ['csv', 'xlsx', 'tsv', 'xml', 'yaml', 'html', 'md', 'zip'],
+        xlsx: DATA_TARGETS.concat(['zip']),
+        xls: DATA_TARGETS.concat(['zip']),
+        ods: DATA_TARGETS.concat(['zip']),
+        csv: DATA_TARGETS.concat(['zip']),
+        tsv: DATA_TARGETS.concat(['zip']),
+        json: DATA_TARGETS.concat(['zip']),
         xml: ['json', 'csv', 'yaml', 'txt', 'zip'],
         yaml: ['json', 'csv', 'xml', 'txt', 'zip'],
         yml: ['json', 'csv', 'xml', 'txt', 'zip'],
         zip: ['extract']
     };
+
+    const PICKER_CATEGORIES = [
+        { id: 'Audio', label: 'Audio', formats: ['aac', 'aiff', 'flac', 'm4a', 'mp3', 'ogg', 'opus', 'wav', 'wma'] },
+        { id: 'Video', label: 'Video', formats: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'flv', 'gif'] },
+        { id: 'Image', label: 'Image', formats: ['png', 'jpg', 'webp', 'bmp', 'ico', 'gif', 'svg'] },
+        { id: 'Document', label: 'Document', formats: ['pdf', 'docx', 'html', 'md', 'txt'] },
+        { id: 'Spreadsheet', label: 'Spreadsheet', formats: ['xlsx', 'csv', 'tsv'] },
+        { id: 'Data', label: 'Data', formats: ['json', 'xml', 'yaml'] },
+        { id: 'Archive', label: 'Other', formats: ['zip', 'extract'] }
+    ];
 
     const POPULAR_CATALOG = [
         { ext: 'MP4', cat: 'Video', desc: 'Convert MP4 to MP3 audio, animated GIF, WebM, MOV, or MKV.', pairs: [['mp4', 'mp3'], ['mp4', 'gif'], ['mp4', 'webm']] },
@@ -112,7 +131,8 @@
         preferredTo: 'auto',
         activeModalId: null,
         ffmpegInstance: null,
-        ffmpegLoading: null
+        ffmpegLoading: null,
+        pickerContext: null // { mode: 'heroFrom'|'heroTo'|'row', rowId, allowedList, selected, activeCat }
     };
 
     const dom = {};
@@ -126,9 +146,17 @@
         dom.urlBar = document.getElementById('convUrlBar');
         dom.urlInput = document.getElementById('convUrlInput');
         dom.urlFetchBtn = document.getElementById('convUrlFetchBtn');
-        dom.fromSelect = document.getElementById('pairFromSelect');
-        dom.toSelect = document.getElementById('pairToSelect');
+        dom.pairFromBtn = document.getElementById('pairFromBtn');
+        dom.pairFromIcon = document.getElementById('pairFromIcon');
+        dom.pairFromLabel = document.getElementById('pairFromLabel');
+        dom.pairToBtn = document.getElementById('pairToBtn');
+        dom.pairToIcon = document.getElementById('pairToIcon');
+        dom.pairToLabel = document.getElementById('pairToLabel');
         dom.swapBtn = document.getElementById('pairSwapBtn');
+        dom.pickerPopover = document.getElementById('formatPickerPopover');
+        dom.pickerSearch = document.getElementById('fmtSearchInput');
+        dom.pickerSidebar = document.getElementById('fmtCatSidebar');
+        dom.pickerGrid = document.getElementById('fmtGridPanel');
         dom.queuePanel = document.getElementById('convQueuePanel');
         dom.queueList = document.getElementById('convQueueList');
         dom.queueCount = document.getElementById('convQueueCount');
@@ -308,11 +336,7 @@
 
         dom.queueList.innerHTML = state.files.map((item) => {
             const iconMeta = getIconMeta(item.ext);
-            const targets = getAvailableTargets(item.ext);
-            const optionsHtml = targets.map((t) => {
-                const label = t === 'extract' ? 'EXTRACT FILES' : t.toUpperCase();
-                return `<option value="${t}" ${item.target === t ? 'selected' : ''}>${label}</option>`;
-            }).join('');
+            const targetLabel = item.target === 'extract' ? 'EXTRACT' : item.target.toUpperCase();
 
             let statusCls = 'status-ready';
             let statusIcon = 'fa-circle-dot';
@@ -365,9 +389,10 @@
 
                     <div class="file-target-cell">
                         <span class="target-to-label">to</span>
-                        <select class="target-format-select" data-action="change-target" data-id="${item.id}" ${item.status === 'working' ? 'disabled' : ''}>
-                            ${optionsHtml}
-                        </select>
+                        <button type="button" class="row-format-btn" data-action="open-row-picker" data-id="${item.id}" ${item.status === 'working' ? 'disabled' : ''} aria-haspopup="true">
+                            <span>${targetLabel}</span>
+                            <i class="fa-solid fa-chevron-down caret"></i>
+                        </button>
                         <button type="button" class="btn-gear-opts" data-action="settings" data-id="${item.id}" title="Conversion Options">
                             <i class="fa-solid fa-sliders"></i>
                         </button>
@@ -423,7 +448,7 @@
                 resultBlob = await convertImageCanvas(item, dst);
             } else if (FORMAT_CATEGORIES.image.includes(src) && dst === 'pdf') {
                 resultBlob = await convertImageToPdf(item);
-            } else if (src === 'pdf' && ['png', 'jpg'].includes(dst)) {
+            } else if (src === 'pdf' && ['png', 'jpg', 'webp'].includes(dst)) {
                 const pages = await convertPdfToImages(item, dst);
                 if (pages.length === 1) {
                     resultBlob = pages[0].blob;
@@ -438,13 +463,15 @@
                 resultBlob = await extractPdfText(item);
             } else if (src === 'docx') {
                 resultBlob = await convertDocx(item, dst);
+            } else if (FORMAT_CATEGORIES.video.includes(src) && ['png', 'jpg', 'webp'].includes(dst)) {
+                resultBlob = await captureVideoFrame(item, dst);
             } else if (isStructuredOrText(src, dst)) {
                 resultBlob = await convertTextOrData(item, src, dst);
             } else if (FORMAT_CATEGORIES.spreadsheet.includes(src) || dst === 'xlsx') {
                 resultBlob = await convertSpreadsheet(item, src, dst);
             } else if (
                 (FORMAT_CATEGORIES.audio.includes(src) || FORMAT_CATEGORIES.video.includes(src) || src === 'gif') &&
-                ['mp3', 'wav', 'mp4', 'webm', 'gif', 'mov', 'mkv', 'ogg'].includes(dst)
+                [...AUDIO_TARGETS, ...VIDEO_TARGETS].includes(dst)
             ) {
                 resultBlob = await convertMedia(item, src, dst);
             } else {
@@ -618,7 +645,7 @@
         const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
         const pages = [];
         const base = getBaseName(item.name);
-        const mime = dst === 'jpg' ? 'image/jpeg' : 'image/png';
+        const mime = dst === 'jpg' ? 'image/jpeg' : dst === 'webp' ? 'image/webp' : 'image/png';
 
         for (let i = 1; i <= pdf.numPages; i++) {
             setRowStatus(item, 'working', `Page ${i}/${pdf.numPages}...`, Math.round((i / pdf.numPages) * 90));
@@ -987,17 +1014,46 @@
         const bytes = new Uint8Array(await item.file.arrayBuffer());
         ff.FS('writeFile', inFile, bytes);
 
-        const args = ['-i', inFile];
-        if (dst === 'mp3') {
-            args.push('-vn', '-b:a', `${item.options.audioBitrate || 192}k`, outFile);
-        } else if (dst === 'wav') {
-            args.push('-vn', outFile);
-        } else if (dst === 'gif') {
-            args.push('-vf', 'fps=12,scale=480:-1:flags=lanczos', outFile);
-        } else if (dst === 'webm') {
-            args.push('-c:v', 'libvpx', '-crf', '30', '-b:v', '1M', '-c:a', 'libvorbis', outFile);
+        const isAudioInput = FORMAT_CATEGORIES.audio.includes(src);
+        const isVideoTarget = VIDEO_TARGETS.includes(dst) && dst !== 'gif';
+        const bps = `${item.options.audioBitrate || 192}k`;
+
+        let args = [];
+        if (isAudioInput && isVideoTarget) {
+            // Wrap audio track into a video container with a clean dark frame
+            args = ['-f', 'lavfi', '-i', 'color=c=0x121317:s=1280x720:r=1', '-i', inFile, '-shortest'];
+            if (dst === 'webm') {
+                args.push('-c:v', 'libvpx', '-b:v', '400k', '-c:a', 'libvorbis', outFile);
+            } else {
+                args.push('-c:v', 'libx264', '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', bps, outFile);
+            }
         } else {
-            args.push(outFile);
+            args = ['-i', inFile];
+            if (dst === 'mp3') {
+                args.push('-vn', '-c:a', 'libmp3lame', '-b:a', bps, outFile);
+            } else if (dst === 'wav') {
+                args.push('-vn', '-c:a', 'pcm_s16le', outFile);
+            } else if (dst === 'aac') {
+                args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'adts', outFile);
+            } else if (dst === 'm4a') {
+                args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'ipod', outFile);
+            } else if (dst === 'flac') {
+                args.push('-vn', '-c:a', 'flac', outFile);
+            } else if (dst === 'aiff') {
+                args.push('-vn', '-c:a', 'pcm_s16be', '-f', 'aiff', outFile);
+            } else if (dst === 'ogg') {
+                args.push('-vn', '-c:a', 'libvorbis', '-q:a', '5', outFile);
+            } else if (dst === 'opus') {
+                args.push('-vn', '-c:a', 'libopus', '-b:a', bps, outFile);
+            } else if (dst === 'wma') {
+                args.push('-vn', '-c:a', 'wmav2', '-b:a', bps, '-f', 'asf', outFile);
+            } else if (dst === 'gif') {
+                args.push('-vf', 'fps=12,scale=480:-1:flags=lanczos', outFile);
+            } else if (dst === 'webm') {
+                args.push('-c:v', 'libvpx', '-crf', '30', '-b:v', '1M', '-c:a', 'libvorbis', outFile);
+            } else {
+                args.push(outFile);
+            }
         }
 
         await ff.run(...args);
@@ -1011,12 +1067,55 @@
             mov: 'video/quicktime',
             mkv: 'video/x-matroska',
             avi: 'video/x-msvideo',
+            flv: 'video/x-flv',
             gif: 'image/gif',
             mp3: 'audio/mpeg',
             wav: 'audio/wav',
-            ogg: 'audio/ogg'
+            aac: 'audio/aac',
+            m4a: 'audio/mp4',
+            flac: 'audio/flac',
+            aiff: 'audio/aiff',
+            ogg: 'audio/ogg',
+            opus: 'audio/opus',
+            wma: 'audio/x-ms-wma'
         };
         return new Blob([data.buffer], { type: mimeMap[dst] || 'application/octet-stream' });
+    }
+
+    async function captureVideoFrame(item, dst) {
+        setRowStatus(item, 'working', 'Capturing video frame...', 45);
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(item.file);
+            const video = document.createElement('video');
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+
+            const cleanup = () => URL.revokeObjectURL(url);
+
+            video.onloadeddata = () => {
+                const seekTo = video.duration && video.duration > 1 ? 0.5 : 0;
+                video.currentTime = seekTo;
+            };
+            video.onseeked = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth || 1280;
+                canvas.height = video.videoHeight || 720;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const mime = dst === 'jpg' ? 'image/jpeg' : dst === 'webp' ? 'image/webp' : 'image/png';
+                canvas.toBlob((blob) => {
+                    cleanup();
+                    if (blob) resolve(blob);
+                    else reject(new Error('Could not export video frame.'));
+                }, mime, (item.options.quality || 92) / 100);
+            };
+            video.onerror = () => {
+                cleanup();
+                reject(new Error('Browser could not decode this video format for frame capture.'));
+            };
+            video.src = url;
+        });
     }
 
     // ------------------------------------------------------------------
@@ -1440,19 +1539,26 @@
         `).join('');
     }
 
+    function updateHeroCards() {
+        if (!dom.pairFromLabel || !dom.pairToLabel) return;
+        const f = state.preferredFrom;
+        const t = state.preferredTo;
+        dom.pairFromLabel.textContent = f === 'any' ? 'ANY FILE' : f.toUpperCase();
+        dom.pairToLabel.textContent = t === 'auto' ? 'AUTO' : (t === 'extract' ? 'EXTRACT' : t.toUpperCase());
+
+        if (dom.pairFromIcon) {
+            dom.pairFromIcon.className = (f === 'any' ? 'fa-solid fa-file' : getIconMeta(f).icon) + ' fmt-card-icon';
+        }
+        if (dom.pairToIcon) {
+            dom.pairToIcon.className = (t === 'auto' ? 'fa-solid fa-wand-magic-sparkles' : getIconMeta(t).icon) + ' fmt-card-icon';
+        }
+    }
+
     function applyPairSelection(fromFmt, toFmt) {
-        if (fromFmt && dom.fromSelect) {
-            state.preferredFrom = fromFmt.toLowerCase();
-            if ([...dom.fromSelect.options].some((o) => o.value === state.preferredFrom)) {
-                dom.fromSelect.value = state.preferredFrom;
-            }
-        }
-        if (toFmt && dom.toSelect) {
-            state.preferredTo = toFmt.toLowerCase();
-            if ([...dom.toSelect.options].some((o) => o.value === state.preferredTo)) {
-                dom.toSelect.value = state.preferredTo;
-            }
-        }
+        if (fromFmt) state.preferredFrom = fromFmt.toLowerCase();
+        if (toFmt) state.preferredTo = toFmt.toLowerCase();
+        updateHeroCards();
+
         // Apply to queued ready files where compatible
         state.files.forEach((f) => {
             if (f.status === 'ready') {
@@ -1464,7 +1570,90 @@
     }
 
     // ------------------------------------------------------------------
-    // 15. Bind Events & Boot
+    // 15. Searchable Categorized Format Picker Popover
+    // ------------------------------------------------------------------
+    function getFilteredPickerGroups(allowedList) {
+        if (!allowedList) return PICKER_CATEGORIES;
+        const allowedSet = new Set(allowedList);
+        return PICKER_CATEGORIES
+            .map((grp) => ({
+                id: grp.id,
+                label: grp.label,
+                formats: grp.formats.filter((fmt) => allowedSet.has(fmt))
+            }))
+            .filter((grp) => grp.formats.length > 0);
+    }
+
+    function openFormatPicker(triggerEl, context) {
+        if (!dom.pickerPopover || !triggerEl) return;
+        const groups = getFilteredPickerGroups(context.allowedList);
+        let defaultCat = groups[0] ? groups[0].id : 'Audio';
+        if (context.selected) {
+            const matchGrp = groups.find((g) => g.formats.includes(context.selected));
+            if (matchGrp) defaultCat = matchGrp.id;
+        }
+        state.pickerContext = { ...context, groups, activeCat: defaultCat };
+        dom.pickerSearch.value = '';
+        renderPickerPopover();
+
+        // Position near trigger safely inside viewport
+        const rect = triggerEl.getBoundingClientRect();
+        const popW = Math.min(440, window.innerWidth * 0.94);
+        let left = rect.left;
+        if (left + popW > window.innerWidth - 12) {
+            left = Math.max(12, window.innerWidth - popW - 12);
+        }
+        let top = rect.bottom + 8;
+        if (top + 350 > window.innerHeight && rect.top > 360) {
+            top = Math.max(12, rect.top - 355);
+        }
+        dom.pickerPopover.style.left = `${left}px`;
+        dom.pickerPopover.style.top = `${top}px`;
+        dom.pickerPopover.classList.add('open');
+        setTimeout(() => dom.pickerSearch.focus(), 30);
+    }
+
+    function closeFormatPicker() {
+        if (dom.pickerPopover) dom.pickerPopover.classList.remove('open');
+        state.pickerContext = null;
+    }
+
+    function renderPickerPopover() {
+        const ctx = state.pickerContext;
+        if (!ctx) return;
+        const query = (dom.pickerSearch.value || '').trim().toLowerCase();
+
+        // Render left categories
+        dom.pickerSidebar.innerHTML = ctx.groups.map((grp) => `
+            <button type="button" class="fmt-cat-item ${!query && ctx.activeCat === grp.id ? 'active' : ''}" data-pick-cat="${grp.id}">
+                <span>${grp.label}</span>
+                <i class="fa-solid fa-chevron-right" style="font-size:10px;opacity:0.6;"></i>
+            </button>
+        `).join('');
+
+        // Gather visible formats (search across all categories when typing!)
+        let formats = [];
+        if (query) {
+            formats = Array.from(new Set(ctx.groups.flatMap((g) => g.formats))).filter((f) => f.includes(query));
+        } else {
+            const activeGrp = ctx.groups.find((g) => g.id === ctx.activeCat) || ctx.groups[0];
+            formats = activeGrp ? activeGrp.formats : [];
+        }
+
+        if (!formats.length) {
+            dom.pickerGrid.innerHTML = `<div class="fmt-empty-msg">No matching format for "${escapeHtml(query)}"</div>`;
+            return;
+        }
+
+        dom.pickerGrid.innerHTML = formats.map((fmt) => {
+            const label = fmt === 'extract' ? 'EXTRACT' : fmt.toUpperCase();
+            const isSel = ctx.selected === fmt;
+            return `<button type="button" class="fmt-tile-btn ${isSel ? 'selected' : ''}" data-pick-fmt="${fmt}">${label}</button>`;
+        }).join('');
+    }
+
+    // ------------------------------------------------------------------
+    // 16. Bind Events & Boot
     // ------------------------------------------------------------------
     function bindEvents() {
         dom.selectBtn.addEventListener('click', (e) => {
@@ -1536,34 +1725,92 @@
             const item = state.files.find((f) => f.id === id);
             if (!item) return;
 
-            if (btn.dataset.action === 'convert') convertSingleItem(item);
-            else if (btn.dataset.action === 'download' && item.outputBlob) triggerDownload(item.outputBlob, item.outputName);
-            else if (btn.dataset.action === 'remove') removeFile(id);
-            else if (btn.dataset.action === 'settings') openSettingsModal(id);
-            else if (btn.dataset.action === 'preview') openPreviewModal(id);
-        });
-
-        dom.queueList.addEventListener('change', (e) => {
-            const sel = e.target.closest('[data-action="change-target"]');
-            if (!sel) return;
-            const item = state.files.find((f) => f.id === sel.dataset.id);
-            if (item) {
-                item.target = sel.value;
-                item.outputBlob = null;
-                setRowStatus(item, 'ready', 'Ready', 0);
+            if (btn.dataset.action === 'convert') {
+                convertSingleItem(item);
+            } else if (btn.dataset.action === 'download' && item.outputBlob) {
+                triggerDownload(item.outputBlob, item.outputName);
+            } else if (btn.dataset.action === 'remove') {
+                removeFile(id);
+            } else if (btn.dataset.action === 'settings') {
+                openSettingsModal(id);
+            } else if (btn.dataset.action === 'preview') {
+                openPreviewModal(id);
+            } else if (btn.dataset.action === 'open-row-picker') {
+                e.stopPropagation();
+                openFormatPicker(btn, {
+                    mode: 'row',
+                    rowId: item.id,
+                    allowedList: getAvailableTargets(item.ext),
+                    selected: item.target
+                });
             }
         });
 
-        // Pair bar & quick chips
-        dom.fromSelect.addEventListener('change', () => applyPairSelection(dom.fromSelect.value, dom.toSelect.value));
-        dom.toSelect.addEventListener('change', () => applyPairSelection(dom.fromSelect.value, dom.toSelect.value));
+        // Hero pair picker buttons
+        dom.pairFromBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openFormatPicker(dom.pairFromBtn, {
+                mode: 'heroFrom',
+                allowedList: Object.keys(TARGET_MATRIX),
+                selected: state.preferredFrom
+            });
+        });
+        dom.pairToBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const allowed = state.preferredFrom !== 'any'
+                ? getAvailableTargets(state.preferredFrom)
+                : null;
+            openFormatPicker(dom.pairToBtn, {
+                mode: 'heroTo',
+                allowedList: allowed,
+                selected: state.preferredTo
+            });
+        });
         dom.swapBtn.addEventListener('click', () => {
-            const f = dom.fromSelect.value;
-            const t = dom.toSelect.value;
-            if (f !== 'any' && t !== 'auto') applyPairSelection(t, f);
+            const f = state.preferredFrom;
+            const t = state.preferredTo;
+            if (f !== 'any' && t !== 'auto' && t !== 'extract') applyPairSelection(t, f);
+        });
+
+        // Popover interactions
+        dom.pickerSearch.addEventListener('input', renderPickerPopover);
+        dom.pickerSidebar.addEventListener('click', (e) => {
+            const catBtn = e.target.closest('[data-pick-cat]');
+            if (catBtn && state.pickerContext) {
+                state.pickerContext.activeCat = catBtn.dataset.pickCat;
+                dom.pickerSearch.value = '';
+                renderPickerPopover();
+            }
+        });
+        dom.pickerGrid.addEventListener('click', (e) => {
+            const fmtBtn = e.target.closest('[data-pick-fmt]');
+            if (!fmtBtn || !state.pickerContext) return;
+            const chosen = fmtBtn.dataset.pickFmt;
+            const ctx = state.pickerContext;
+
+            if (ctx.mode === 'row') {
+                const item = state.files.find((f) => f.id === ctx.rowId);
+                if (item) {
+                    item.target = chosen;
+                    item.outputBlob = null;
+                    setRowStatus(item, 'ready', 'Ready', 0);
+                }
+            } else if (ctx.mode === 'heroFrom') {
+                const avail = getAvailableTargets(chosen);
+                const nextTo = avail.includes(state.preferredTo) ? state.preferredTo : (avail[0] || 'auto');
+                applyPairSelection(chosen, nextTo);
+            } else if (ctx.mode === 'heroTo') {
+                applyPairSelection(null, chosen);
+            }
+            closeFormatPicker();
         });
 
         document.addEventListener('click', (e) => {
+            if (dom.pickerPopover && dom.pickerPopover.classList.contains('open')) {
+                if (!e.target.closest('#formatPickerPopover') && !e.target.closest('#pairFromBtn') && !e.target.closest('#pairToBtn') && !e.target.closest('[data-action="open-row-picker"]')) {
+                    closeFormatPicker();
+                }
+            }
             const chip = e.target.closest('[data-pair-from]');
             if (chip) {
                 applyPairSelection(chip.dataset.pairFrom, chip.dataset.pairTo);
@@ -1593,6 +1840,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         initDom();
+        updateHeroCards();
         renderDirectory('all');
         bindEvents();
 
