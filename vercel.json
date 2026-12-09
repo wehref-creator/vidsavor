@@ -234,6 +234,10 @@
       "destination": "/download.html"
     },
     {
+      "source": "/converter",
+      "destination": "/converter.html"
+    },
+    {
       "source": "/sound-effects",
       "destination": "/sound-effects.html"
     },

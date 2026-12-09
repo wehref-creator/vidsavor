@@ -4,16 +4,23 @@
 
 ## Core Downloader Tools
 
-- [Instagram Downloader](https://www.vidsavor.com/instagram): Download Instagram Reels, Stories, Carousels, and Photos in original HD quality.
-- [YouTube Downloader](https://www.vidsavor.com/youtube): Download YouTube Videos and Shorts in 4K, 1080p, and 320kbps MP3 audio.
-- [TikTok Downloader](https://www.vidsavor.com/tiktok): Download watermark-free TikTok videos and sound clips in HD.
-- [Facebook Downloader](https://www.vidsavor.com/facebook): Save Facebook public videos, reels, and stories in high resolution.
-- [Twitter / X Downloader](https://www.vidsavor.com/twitter): Fast MP4 video and GIF downloader for Twitter / X tweets.
-- [Pinterest Downloader](https://www.vidsavor.com/pinterest): Download Pinterest video pins, idea pins, and high-res images.
-- [Audio MP3 Extractor](https://www.vidsavor.com/audio): Strip high-bitrate stereo MP3 audio tracks directly from any social video.
+- [Instagram Video Downloader](https://www.vidsavor.com/instagram): Free browser tool to download public Instagram Reels, Stories, Carousels, and Photos in 1080p HD MP4 & MP3 without watermarks or login.
+- [YouTube Video Downloader](https://www.vidsavor.com/youtube): Free browser tool to download public YouTube Videos and Shorts in 4K, 1080p Full HD, 720p, and M4A/MP3 audio with clear Sound-On vs Video-Only labels.
+- [TikTok Video Downloader](https://www.vidsavor.com/tiktok): Free browser tool to download TikTok videos without watermark in 1080p HD MP4, plus photo slideshows and MP3 audio.
+- [Facebook Video Downloader](https://www.vidsavor.com/facebook): Free browser tool to save public Facebook Watch videos, Reels, `fb.watch`, and `/share/v/` links in HD MP4 & MP3 audio.
+- [Twitter / X Video Downloader](https://www.vidsavor.com/twitter): Free browser tool to download X (Twitter) videos and GIFs in HD MP4 and extract audio from `x.com` and `twitter.com` posts.
+- [Pinterest Video Downloader](https://www.vidsavor.com/pinterest): Free browser tool to download Pinterest Video Pins, Idea Pins, GIFs, and high-res JPG images via `pinterest.com/pin/` or `pin.it` links.
+- [Audio MP3 Extractor](https://www.vidsavor.com/audio): Strip high-bitrate stereo MP3 audio tracks directly from any public social video.
+
+## How VidSavor Works (3-Step Summary)
+
+1. Copy the public video, Reel, Short, or Pin link from the platform app or browser.
+2. Paste the URL into VidSavor (https://www.vidsavor.com/) or the platform-specific page.
+3. Choose the preferred quality (1080p HD MP4, Normal SD, or MP3/M4A audio) and download directly—no registration, browser extension, or watermark added.
 
 ## Creator Tools & Media Hubs
 
+- [Online File Converter](https://www.vidsavor.com/converter): Free CloudConvert-style universal browser file converter supporting Video (MP4, WebM, MOV, MKV, GIF), Audio (MP3, WAV), Images (PNG, JPG, WebP, BMP, ICO, SVG), Documents (PDF, DOCX, MD, HTML, TXT), Spreadsheets/Data (XLSX, CSV, JSON, XML, YAML), and ZIP archives with zero server uploads.
 - [100+ Free Video Editing Sound Effects](https://www.vidsavor.com/sound-effects): Transition whooshes, bubble pops, camera shutters, 808 sub drops, bells, and tension risers with 1-click downloads and complete Google Drive Mega Pack.
 - [Viral Meme Soundboard](https://www.vidsavor.com/meme-sounds): Endless searchable soundboard with viral Indian and global meme audio clips (Aayein, Vine Boom, Hera Pheri, Bruh, Emotional Damage).
 - [Viral Meme Video Clips](https://www.vidsavor.com/meme-clips): Endless stream of viral meme video templates, reaction clips, and green screen overlays with hover video preview and 1080p MP4 downloads.
