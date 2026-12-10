@@ -758,9 +758,11 @@ class MediaExtractor:
         return None
 
     # =========================================================================
-    # 3. INSTAGRAM EXTRACTOR
+    # 3. INSTAGRAM EXTRACTOR (Multi-Tier: SaveInsta -> FreeVideoSave -> Embed -> yt-dlp)
     # =========================================================================
     def _extract_instagram(self, url: str) -> Optional[Dict[str, Any]]:
+        clean_ig_url = canonicalize_url(url)
+
         # Tier 1: SaveInsta Token + SaveVids Ajax + Hunter Unpacker Decoder
         try:
             session = requests.Session()
@@ -768,9 +770,14 @@ class MediaExtractor:
             exp_m = re.search(r'k_exp\s*=\s*["\'](\d+)["\']', r_page.text)
             token_m = re.search(r'k_token\s*=\s*["\']([a-f0-9]+)["\']', r_page.text)
             if exp_m and token_m:
-                k_exp = exp_m.group(1)
-                k_token = token_m.group(1)
-                payload = {'k_exp': k_exp, 'k_token': k_token, 'q': url, 't': 'media', 'lang': 'en', 'v': 'v2'}
+                payload = {
+                    'k_exp': exp_m.group(1),
+                    'k_token': token_m.group(1),
+                    'q': clean_ig_url,
+                    't': 'media',
+                    'lang': 'en',
+                    'v': 'v2'
+                }
                 api_headers = {
                     'User-Agent': USER_AGENT,
                     'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
@@ -778,7 +785,7 @@ class MediaExtractor:
                     'Referer': 'https://saveinsta.io/',
                     'X-Requested-With': 'XMLHttpRequest'
                 }
-                res = session.post('https://savevids.to/api/ajaxSearch', data=payload, headers=api_headers, timeout=6)
+                res = session.post('https://savevids.to/api/ajaxSearch', data=payload, headers=api_headers, timeout=7)
                 if res.status_code == 200:
                     j = res.json()
                     html = j.get('data', '')
@@ -786,44 +793,59 @@ class MediaExtractor:
                         m = re.search(r'}\s*\(\s*"([^"]+)"\s*,\s*(\d+|"[^"]*")\s*,\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,', html)
                         decoded = decode_hunter(m.group(1), m.group(3), int(m.group(4)), int(m.group(5))) if m else html
 
-                        cand_links = []
-                        for m_link in re.finditer(r'<a[^>]+href=\\?"([^"\\]+)\\?"[^>]*title=\\?"([^"\\]*)\\?"', decoded):
-                            cand_links.append((m_link.group(1), m_link.group(2)))
-                        if not cand_links:
-                            for u in re.findall(r'href=\\?"([^"\\]+)\\?"', decoded):
-                                cand_links.append((u, ""))
+                        img_urls = re.findall(r'<img[^>]+src=\\?"([^"\\]+)\\?"', decoded)
+                        thumb = unpack_token_url(img_urls[0]) if img_urls else ""
 
-                        img_urls = re.findall(r'src=\\?"([^"\\]+)\\?"', decoded)
-                        raw_thumb = img_urls[0] if img_urls else ""
-                        thumb = unpack_token_url(raw_thumb)
+                        # Match all <a> tags regardless of attribute order (title before href OR href before title)
+                        cand_links = []
+                        for a_tag in re.findall(r'<a\b[^>]*>', decoded, flags=re.IGNORECASE):
+                            href_m = re.search(r'href=\\?"([^"\\]+)\\?"', a_tag, flags=re.IGNORECASE)
+                            if not href_m:
+                                continue
+                            href_val = href_m.group(1)
+                            if not href_val.startswith("http"):
+                                continue
+                            title_m = re.search(r'title=\\?"([^"\\]*)\\?"', a_tag, flags=re.IGNORECASE)
+                            title_val = title_m.group(1) if title_m else ""
+                            cand_links.append((href_val, title_val))
 
                         videos = []
                         photos = []
 
-                        for u, title in cand_links:
-                            if not u.startswith("http"):
-                                continue
+                        for u, a_title in cand_links:
                             clean_u = unpack_token_url(u)
-                            is_v = (".mp4" in clean_u.lower() or "video" in clean_u.lower() or 
-                                    "video" in title.lower() or "/o1/v/" in clean_u)
-                            is_thumb_or_photo = ("photo" in title.lower() or "thumb" in title.lower() or 
-                                                 ".jpg" in clean_u.lower() or ".jpeg" in clean_u.lower() or 
-                                                 ".png" in clean_u.lower() or ".webp" in clean_u.lower() or
-                                                 "/v/t51." in clean_u)
+                            if not clean_u or not clean_u.startswith("http"):
+                                continue
+                            tl = a_title.lower()
+                            cl = clean_u.lower()
+                            if "download video" in tl:
+                                is_v = True
+                                is_img = False
+                            else:
+                                is_v = (
+                                    ".mp4" in cl or "/o1/v/" in cl or
+                                    ("video" in tl and "image" not in tl and "photo" not in tl and "thumb" not in tl)
+                                )
+                                is_img = (
+                                    "download image" in tl or "download photo" in tl or "thumb" in tl or
+                                    ".jpg" in cl or ".jpeg" in cl or ".png" in cl or ".webp" in cl or "/v/t51." in cl
+                                )
 
-                            if is_v and not is_thumb_or_photo:
+                            if is_v and not is_img:
                                 if clean_u not in videos:
                                     videos.append(clean_u)
-                            else:
-                                if clean_u not in photos and clean_u != thumb:
+                            elif is_img or "photo" in cl or "saveinsta" in cl or "snapcdn" in cl:
+                                if clean_u not in photos:
                                     photos.append(clean_u)
 
                         results = []
+                        is_carousel = (len(videos) + len(photos)) > 1
                         for idx, v in enumerate(videos):
+                            q_label = f"Video #{idx + 1}" if is_carousel else ("1080p Full HD" if idx == 0 else "720p HD")
                             results.append({
                                 "url": v,
                                 "type": "video",
-                                "quality": f"{1080 if idx == 0 else 720}p Full HD" if idx == 0 else "720p HD",
+                                "quality": q_label,
                                 "format": "mp4",
                                 "has_audio": True,
                                 "size": "HD MP4",
@@ -834,8 +856,9 @@ class MediaExtractor:
                             results.append({
                                 "url": p,
                                 "type": "photo",
-                                "quality": f"Photo #{idx+1}",
+                                "quality": f"Photo #{idx + 1}",
                                 "format": "jpg",
+                                "has_audio": False,
                                 "size": "Original JPG",
                                 "thumbnail": p
                             })
@@ -846,6 +869,7 @@ class MediaExtractor:
                                 "type": "photo",
                                 "quality": "Cover Image",
                                 "format": "jpg",
+                                "has_audio": False,
                                 "size": "Original JPG",
                                 "thumbnail": thumb
                             })
@@ -853,8 +877,8 @@ class MediaExtractor:
                         if results:
                             return {
                                 "status": "success",
-                                "title": "Instagram Media",
-                                "thumbnail": thumb,
+                                "title": "Instagram Carousel" if is_carousel else "Instagram Media",
+                                "thumbnail": thumb or (photos[0] if photos else ""),
                                 "type": results[0]["type"],
                                 "download": results[0]["url"],
                                 "author": "Instagram Creator",
@@ -865,7 +889,167 @@ class MediaExtractor:
         except Exception as e:
             logger.warning(f"Instagram SaveInsta error: {e}")
 
-        # Tier 3: yt-dlp with mobile iOS client headers
+        # Tier 2: FreeVideoSave Instagram Engine (supports /p/, carousels, and /reel/)
+        try:
+            fvs_resp = requests.post(
+                "https://freevideosave.com/fetch",
+                json={"url": clean_ig_url},
+                headers={'User-Agent': USER_AGENT, 'Accept': 'application/json'},
+                timeout=7
+            )
+            if fvs_resp.status_code == 200:
+                fvs_data = fvs_resp.json()
+                if fvs_data.get("status") == "success" and fvs_data.get("results"):
+                    fvs_thumb = unpack_token_url(fvs_data.get("thumbnail") or "")
+                    fvs_title = str(fvs_data.get("title") or "Instagram Media").strip()
+                    results = []
+                    seen = set()
+                    raw_items = fvs_data.get("results") or []
+                    is_carousel = len(raw_items) > 1
+                    v_idx = 0
+                    p_idx = 0
+                    for item in raw_items:
+                        raw_u = str(item.get("url") or "").strip()
+                        if not raw_u:
+                            continue
+                        if raw_u.startswith("/"):
+                            raw_u = "https://freevideosave.com" + raw_u
+                        unpacked = unpack_token_url(raw_u)
+                        final_u = unpacked if unpacked.startswith("http") else raw_u
+                        if final_u in seen:
+                            continue
+                        seen.add(final_u)
+
+                        itype = str(item.get("type") or "").lower()
+                        q_str = str(item.get("quality") or "").strip()
+                        is_photo = itype in ("image", "photo") or (".jpg" in final_u.lower() and ".mp4" not in final_u.lower())
+                        if is_photo:
+                            p_idx += 1
+                            results.append({
+                                "url": final_u,
+                                "type": "photo",
+                                "quality": f"Photo #{p_idx}" if is_carousel else "Original Photo (HD)",
+                                "format": "jpg",
+                                "has_audio": False,
+                                "size": "Original JPG",
+                                "thumbnail": final_u
+                            })
+                        else:
+                            v_idx += 1
+                            results.append({
+                                "url": final_u,
+                                "type": "video",
+                                "quality": f"Video #{v_idx}" if is_carousel else (q_str or "1080p Full HD"),
+                                "format": "mp4",
+                                "has_audio": True,
+                                "size": "HD MP4",
+                                "thumbnail": fvs_thumb
+                            })
+
+                    if results:
+                        return {
+                            "status": "success",
+                            "title": fvs_title[:120] if fvs_title else "Instagram Media",
+                            "thumbnail": fvs_thumb or results[0].get("thumbnail", ""),
+                            "type": results[0]["type"],
+                            "download": results[0]["url"],
+                            "author": "Instagram Creator",
+                            "duration": "",
+                            "platform": "instagram",
+                            "results": results
+                        }
+        except Exception as e:
+            logger.warning(f"Instagram FreeVideoSave fallback error: {e}")
+
+        # Tier 3: Direct Instagram Embed Captioned Extractor (/p/, /reel/, /tv/)
+        try:
+            sc_m = re.search(r'/(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)', clean_ig_url)
+            if sc_m:
+                shortcode = sc_m.group(1)
+                embed_url = f"https://www.instagram.com/p/{shortcode}/embed/captioned/"
+                e_resp = requests.get(
+                    embed_url,
+                    headers={
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                        'Accept-Language': 'en-US,en;q=0.9'
+                    },
+                    timeout=5
+                )
+                if e_resp.status_code == 200 and '/accounts/login' not in str(e_resp.url) and e_resp.text:
+                    raw_html = e_resp.text
+                    results = []
+                    seen = set()
+
+                    # Extract EmbeddedMediaImage src on raw HTML before unescaping alt attributes
+                    for img_tag in re.findall(r'<img[^>]+EmbeddedMediaImage[^>]*>', raw_html, flags=re.IGNORECASE):
+                        src_m = re.search(r'src=["\'](https://[^"\']+)["\']', img_tag, flags=re.IGNORECASE)
+                        if src_m:
+                            im = html_lib.unescape(src_m.group(1)).strip()
+                            if 'rsrc.php' not in im and 's150x150' not in im and im not in seen:
+                                seen.add(im)
+                                results.append({
+                                    "url": im,
+                                    "type": "photo",
+                                    "quality": f"Photo #{sum(1 for r in results if r['type'] == 'photo') + 1}",
+                                    "format": "jpg",
+                                    "has_audio": False,
+                                    "size": "Original JPG",
+                                    "thumbnail": im
+                                })
+
+                    e_html_dec = re.sub(r'\\u0026', '&', raw_html.replace(r'\/', '/'))
+
+                    # Extract video URLs if present in embed payload
+                    for vm in re.findall(r'"video_url"\s*:\s*"(https://[^"]+)"', e_html_dec):
+                        vm_clean = html_lib.unescape(vm)
+                        if vm_clean not in seen:
+                            seen.add(vm_clean)
+                            results.insert(0, {
+                                "url": vm_clean,
+                                "type": "video",
+                                "quality": f"Video #{sum(1 for r in results if r['type'] == 'video') + 1}",
+                                "format": "mp4",
+                                "has_audio": True,
+                                "size": "HD MP4",
+                                "thumbnail": ""
+                            })
+
+                    for im in re.findall(r'"display_url"\s*:\s*"(https://[^"]+)"', e_html_dec):
+                        im_clean = html_lib.unescape(im)
+                        if 'rsrc.php' in im_clean or 's150x150' in im_clean or im_clean in seen:
+                            continue
+                        seen.add(im_clean)
+                        results.append({
+                            "url": im_clean,
+                            "type": "photo",
+                            "quality": f"Photo #{sum(1 for r in results if r['type'] == 'photo') + 1}",
+                            "format": "jpg",
+                            "has_audio": False,
+                            "size": "Original JPG",
+                            "thumbnail": im_clean
+                        })
+
+                    if results:
+                        first_img = next((r["url"] for r in results if r["type"] == "photo"), "")
+                        for r in results:
+                            if not r.get("thumbnail"):
+                                r["thumbnail"] = first_img
+                        return {
+                            "status": "success",
+                            "title": "Instagram Post" if len(results) == 1 else "Instagram Carousel",
+                            "thumbnail": first_img,
+                            "type": results[0]["type"],
+                            "download": results[0]["url"],
+                            "author": "Instagram Creator",
+                            "duration": "",
+                            "platform": "instagram",
+                            "results": results
+                        }
+        except Exception as e:
+            logger.warning(f"Instagram embed fallback error: {e}")
+
+        # Tier 4: yt-dlp with mobile iOS client headers (video/reels)
         try:
             ydl_opts = dict(self.ydl_opts_base)
             ydl_opts['http_headers'] = {
@@ -874,9 +1058,9 @@ class MediaExtractor:
                 'Referer': 'https://www.instagram.com/'
             }
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=False)
+                info = ydl.extract_info(clean_ig_url, download=False)
                 if info:
-                    parsed = self._parse_info(info, 'instagram', url)
+                    parsed = self._parse_info(info, 'instagram', clean_ig_url)
                     if parsed and parsed.get('results'):
                         return parsed
         except Exception as e:
