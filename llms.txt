@@ -10,6 +10,7 @@
 - [Facebook Video Downloader](https://www.vidsavor.com/facebook): Free browser tool to save public Facebook Watch videos, Reels, `fb.watch`, and `/share/v/` links in HD MP4 & MP3 audio.
 - [Twitter / X Video Downloader](https://www.vidsavor.com/twitter): Free browser tool to download X (Twitter) videos and GIFs in HD MP4 and extract audio from `x.com` and `twitter.com` posts.
 - [Pinterest Video Downloader](https://www.vidsavor.com/pinterest): Free browser tool to download Pinterest Video Pins, Idea Pins, GIFs, and high-res JPG images via `pinterest.com/pin/` or `pin.it` links.
+- [LinkedIn Video Downloader](https://www.vidsavor.com/linkedin): Free browser tool to download public LinkedIn feed videos, webinar clips, and native MP4 posts via `linkedin.com/posts/`, `feed/update/`, and `lnkd.in` links in 1080p HD.
 - [Audio MP3 Extractor](https://www.vidsavor.com/audio): Strip high-bitrate stereo MP3 audio tracks directly from any public social video.
 
 ## How VidSavor Works (3-Step Summary)

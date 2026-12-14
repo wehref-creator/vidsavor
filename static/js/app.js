@@ -503,7 +503,7 @@ function generateVidsavorFilename(rawTitle, ext = 'mp4', platform = '') {
     let words = text.split(/\s+/).filter(w => w.length > 0);
 
     // 5. Fallback if words are missing or too generic (e.g. "Instagram Media", "Extracted Content")
-    const genericWords = new Set(['instagram', 'media', 'extracted', 'content', 'video', 'post', 'reel', 'reels', 'tiktok', 'facebook', 'pinterest']);
+    const genericWords = new Set(['instagram', 'media', 'extracted', 'content', 'video', 'post', 'reel', 'reels', 'tiktok', 'facebook', 'pinterest', 'linkedin']);
     const isGeneric = words.length === 0 || (words.length <= 2 && words.every(w => genericWords.has(w.toLowerCase())));
 
     if (isGeneric) {

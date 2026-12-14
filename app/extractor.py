@@ -76,6 +76,8 @@ def detect_platform(url: str) -> str:
         return 'reddit'
     if 'threads.net' in u:
         return 'threads'
+    if 'linkedin.com' in u or 'lnkd.in' in u:
+        return 'linkedin'
     return 'universal'
 
 def canonicalize_url(raw_url: str) -> str:
@@ -100,7 +102,7 @@ def canonicalize_url(raw_url: str) -> str:
                     break
         except Exception:
             pass
-    elif any(short in url.lower() for short in ['fb.watch', 'fb.me', 'facebook.com/share/', 't.co', 'bit.ly', 'vm.tiktok.com', 'vt.tiktok.com']):
+    elif any(short in url.lower() for short in ['fb.watch', 'fb.me', 'facebook.com/share/', 't.co', 'bit.ly', 'vm.tiktok.com', 'vt.tiktok.com', 'lnkd.in']):
         try:
             s = requests.Session()
             s.headers.update({
@@ -149,6 +151,12 @@ def canonicalize_url(raw_url: str) -> str:
             url = f"https://www.pinterest.com/pin/{pin_m.group(1)}/"
         else:
             url = re.sub(r'https?://[a-zA-Z0-9_-]+\.pinterest\.com', 'https://www.pinterest.com', url)
+
+    # LinkedIn normalization & tracking parameter cleanup
+    if 'linkedin.com' in url.lower():
+        url = re.sub(r'[?&](utm_[^&]+|rcm|lipi|trk|originalSubdomain|licu|eBP)=[^&#]*', '', url)
+        if url.endswith('?') or url.endswith('&'):
+            url = url[:-1]
 
     return url
 
@@ -301,6 +309,12 @@ class MediaExtractor:
             if res and res.get('status') == 'success' and res.get('results'):
                 return sanitize_result(res)
 
+        # 7. LinkedIn Dedicated Handler
+        elif platform == 'linkedin':
+            res = self._extract_linkedin(url)
+            if res and res.get('status') == 'success' and res.get('results'):
+                return sanitize_result(res)
+
         # Fallback to Universal yt-dlp
         try:
             with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
@@ -326,6 +340,7 @@ class MediaExtractor:
             'facebook': "Could not fetch Facebook video. Please make sure the video or reel is public and accessible without login.",
             'twitter': "Could not fetch Twitter/X media. Please ensure the post contains a video or photo and is from a public account.",
             'pinterest': "Could not fetch Pinterest pin. Please ensure the pin is public and accessible.",
+            'linkedin': "Could not fetch LinkedIn video. Please make sure the LinkedIn post is public (not connection-only or private) and contains a video.",
         }
         return {
             "status": "error",
@@ -1863,6 +1878,203 @@ class MediaExtractor:
                         return parsed
         except Exception as e:
             logger.warning(f"Twitter yt-dlp error: {e}")
+
+        return None
+
+    # =========================================================================
+    # 7. LINKEDIN VIDEO & POST EXTRACTOR
+    # =========================================================================
+    def _extract_linkedin(self, url: str) -> Optional[Dict[str, Any]]:
+        clean_li_url = canonicalize_url(url)
+
+        # Tier 1: Direct Public LinkedIn Page + Embed Endpoint Scraper
+        endpoints = [clean_li_url]
+        urn_m = re.search(r'(urn:li:(?:activity|ugcPost|share):\d+)', clean_li_url)
+        act_m = re.search(r'(?:activity|ugcPost)-(\d{15,25})', clean_li_url)
+        if urn_m:
+            endpoints.append(f"https://www.linkedin.com/embed/feed/update/{urn_m.group(1)}")
+        elif act_m:
+            endpoints.append(f"https://www.linkedin.com/embed/feed/update/urn:li:activity:{act_m.group(1)}")
+
+        nav_headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Referer': 'https://www.linkedin.com/'
+        }
+
+        video_sources: List[Dict[str, Any]] = []
+        seen_urls = set()
+        thumb = ""
+        title = ""
+        author = ""
+
+        for ep in endpoints:
+            try:
+                r = requests.get(ep, headers=nav_headers, timeout=6, allow_redirects=True)
+                if r.status_code != 200 or not r.text or '/login' in str(r.url) or '/authwall' in str(r.url):
+                    continue
+                raw_html = r.text
+                unesc_html = html_lib.unescape(raw_html).replace(r'\/', '/')
+
+                # 1. Extract data-sources JSON arrays (highest-quality MP4 bitrates)
+                for ds_raw in re.findall(r'data-sources=["\'](\[.*?\])["\']', raw_html, flags=re.DOTALL):
+                    try:
+                        sources = json.loads(html_lib.unescape(ds_raw))
+                        for src_item in sources:
+                            v_u = str(src_item.get('src') or '').strip()
+                            if not v_u.startswith('http') or v_u in seen_urls:
+                                continue
+                            if '.m3u8' in v_u.lower():
+                                continue
+                            seen_urls.add(v_u)
+                            br = int(src_item.get('data-bitrate') or src_item.get('bitrate') or 0)
+                            res_h = 1080 if br >= 2000000 or '1080' in v_u else (720 if br >= 900000 or '720' in v_u else (480 if br >= 400000 or '480' in v_u else 360))
+                            video_sources.append({"url": v_u, "bitrate": br, "height": res_h})
+                    except Exception:
+                        pass
+
+                # 2. Extract JSON-LD VideoObject & dms.licdn.com MP4 links
+                for u_cand in re.findall(r'(https://dms\.licdn\.com/playlist/vid/[^"\'\s<>\\]+)', unesc_html):
+                    if u_cand in seen_urls or '.m3u8' in u_cand.lower():
+                        continue
+                    if '.mp4' in u_cand.lower() or 'mp4-' in u_cand.lower():
+                        seen_urls.add(u_cand)
+                        h_m = re.search(r'mp4-(\d{3,4})p', u_cand.lower())
+                        res_h = int(h_m.group(1)) if h_m else (1080 if '1080' in u_cand else (720 if '720' in u_cand else 480))
+                        video_sources.append({"url": u_cand, "bitrate": res_h * 1000, "height": res_h})
+
+                # 3. Extract og:video fallback
+                for vm in re.findall(r'<meta[^>]+property=["\']og:video(?::url|:secure_url)?["\'][^>]+content=["\']([^"\']+)["\']', raw_html, flags=re.IGNORECASE):
+                    v_u = html_lib.unescape(vm).strip()
+                    if v_u.startswith('http') and v_u not in seen_urls and '.m3u8' not in v_u.lower():
+                        seen_urls.add(v_u)
+                        video_sources.append({"url": v_u, "bitrate": 720000, "height": 720})
+
+                # 4. Metadata (title, thumbnail, author)
+                if not title:
+                    tm = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']', raw_html, flags=re.IGNORECASE)
+                    if not tm:
+                        tm = re.search(r'<title>([\s\S]*?)</title>', raw_html, flags=re.IGNORECASE)
+                    if tm:
+                        cand_t = re.sub(r'\s*\|\s*LinkedIn\s*$', '', html_lib.unescape(tm.group(1)), flags=re.IGNORECASE).strip()
+                        if cand_t and 'sign in' not in cand_t.lower() and 'login' not in cand_t.lower():
+                            title = cand_t
+                if not thumb:
+                    im = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', raw_html, flags=re.IGNORECASE)
+                    if not im:
+                        im = re.search(r'data-poster-url=["\']([^"\']+)["\']', raw_html, flags=re.IGNORECASE)
+                    if im:
+                        cand_img = html_lib.unescape(im.group(1)).strip()
+                        if cand_img.startswith('http') and 'static.licdn.com/sc/h/' not in cand_img:
+                            thumb = cand_img
+                if not author and title and ' on LinkedIn:' in title:
+                    author = title.split(' on LinkedIn:', 1)[0].strip()
+
+                if video_sources:
+                    break
+            except Exception as e:
+                logger.warning(f"LinkedIn direct HTML scrape error ({ep}): {e}")
+
+        if video_sources:
+            video_sources.sort(key=lambda x: (x['height'], x['bitrate']), reverse=True)
+            results = []
+            seen_h = set()
+            for idx, vs in enumerate(video_sources):
+                h = vs['height']
+                q_label = f"{h}p {'Full HD' if h >= 1080 else 'HD' if h >= 720 else 'SD'}"
+                if q_label in seen_h:
+                    q_label = f"{h}p MP4 (#{idx + 1})"
+                seen_h.add(q_label)
+                results.append({
+                    "url": vs['url'],
+                    "type": "video",
+                    "quality": q_label,
+                    "format": "mp4",
+                    "has_audio": True,
+                    "size": "HD MP4" if h >= 720 else "Standard MP4",
+                    "thumbnail": thumb
+                })
+            if thumb:
+                results.append({
+                    "url": thumb,
+                    "type": "photo",
+                    "quality": "Cover Photo",
+                    "format": "jpg",
+                    "has_audio": False,
+                    "size": "Original JPG",
+                    "thumbnail": thumb
+                })
+            return {
+                "status": "success",
+                "title": (title[:110] if title else "LinkedIn Video"),
+                "thumbnail": thumb,
+                "type": "video",
+                "download": results[0]["url"],
+                "author": author or "LinkedIn Creator",
+                "duration": "",
+                "platform": "linkedin",
+                "results": results
+            }
+
+        # Tier 2: FreeVideoSave Fallback
+        try:
+            fvs_r = requests.post(
+                "https://freevideosave.com/fetch",
+                json={"url": clean_li_url},
+                headers={'User-Agent': USER_AGENT, 'Accept': 'application/json'},
+                timeout=7
+            )
+            if fvs_r.status_code == 200:
+                fvs_d = fvs_r.json()
+                if fvs_d.get("status") == "success" and fvs_d.get("results"):
+                    fvs_thumb = unpack_token_url(fvs_d.get("thumbnail") or "")
+                    results = []
+                    for m in fvs_d.get("results") or []:
+                        raw_u = str(m.get("url") or "").strip()
+                        if not raw_u:
+                            continue
+                        if raw_u.startswith("/"):
+                            raw_u = "https://freevideosave.com" + raw_u
+                        unpacked = unpack_token_url(raw_u)
+                        final_u = unpacked if unpacked.startswith("http") else raw_u
+                        itype = str(m.get("type") or "video").lower()
+                        results.append({
+                            "url": final_u,
+                            "type": "photo" if itype in ("image", "photo") else "video",
+                            "quality": str(m.get("quality") or "HD MP4"),
+                            "format": "jpg" if itype in ("image", "photo") else "mp4",
+                            "has_audio": itype not in ("image", "photo"),
+                            "size": str(m.get("size") or "Direct Stream"),
+                            "thumbnail": fvs_thumb
+                        })
+                    if results:
+                        return {
+                            "status": "success",
+                            "title": str(fvs_d.get("title") or "LinkedIn Video")[:110],
+                            "thumbnail": fvs_thumb,
+                            "type": results[0]["type"],
+                            "download": results[0]["url"],
+                            "author": "LinkedIn Creator",
+                            "duration": "",
+                            "platform": "linkedin",
+                            "results": results
+                        }
+        except Exception as e:
+            logger.warning(f"LinkedIn FreeVideoSave fallback error: {e}")
+
+        # Tier 3: yt-dlp built-in LinkedIn extractor
+        try:
+            ydl_opts = dict(self.ydl_opts_base)
+            ydl_opts['http_headers'] = nav_headers
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(clean_li_url, download=False)
+                if info:
+                    parsed = self._parse_info(info, 'linkedin', clean_li_url)
+                    if parsed and parsed.get('results'):
+                        return parsed
+        except Exception as e:
+            logger.warning(f"LinkedIn yt-dlp error: {e}")
 
         return None
 

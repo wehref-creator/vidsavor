@@ -238,6 +238,10 @@
       "destination": "/converter.html"
     },
     {
+      "source": "/linkedin",
+      "destination": "/linkedin.html"
+    },
+    {
       "source": "/sound-effects",
       "destination": "/sound-effects.html"
     },
