@@ -316,28 +316,77 @@ document.addEventListener('DOMContentLoaded', () => {
     initMegaMenus();
     initFaqAccordion();
 
-    // 2. Input clear & auto-fetch listeners
+    // 2. Input clear & bulletproof auto-fetch listeners (paste button, Ctrl+V, mobile keyboard paste, share text)
     const urlInput = document.getElementById('videoUrl');
     const clearBtn = document.getElementById('clearUrlBtn');
+    let autoFetchTimer = null;
+    let lastAutoFetchedValue = '';
+
+    const tryAutoFetch = (delayMs = 80) => {
+        if (!urlInput) return;
+        clearTimeout(autoFetchTimer);
+        autoFetchTimer = setTimeout(() => {
+            const raw = (urlInput.value || '').trim();
+            if (!raw) return;
+            const urlMatch = raw.match(/https?:\/\/[^\s"'<>]+/i);
+            const normalizedUrl = urlMatch ? urlMatch[0] : (raw.startsWith('www.') ? `https://${raw}` : '');
+            if (!normalizedUrl) return;
+            if (urlInput.value.trim() !== normalizedUrl) {
+                urlInput.value = normalizedUrl;
+            }
+            if (clearBtn) clearBtn.style.display = 'block';
+            const fetchBtn = document.getElementById('mainFetchBtn');
+            if (fetchBtn && fetchBtn.disabled) return;
+            if (normalizedUrl === lastAutoFetchedValue) return;
+            lastAutoFetchedValue = normalizedUrl;
+            downloadNow();
+        }, delayMs);
+    };
 
     if (urlInput) {
-        urlInput.addEventListener('input', () => {
-            if (clearBtn) clearBtn.style.display = urlInput.value.trim() ? 'block' : 'none';
+        let prevLen = (urlInput.value || '').length;
+
+        urlInput.addEventListener('input', (e) => {
+            const curVal = urlInput.value.trim();
+            if (clearBtn) clearBtn.style.display = curVal ? 'block' : 'none';
+            if (!curVal) {
+                lastAutoFetchedValue = '';
+                prevLen = 0;
+                return;
+            }
+            const addedChars = curVal.length - prevLen;
+            prevLen = curVal.length;
+            const isPasteInput = e && (e.inputType === 'insertFromPaste' || e.inputType === 'insertReplacementText');
+            if ((isPasteInput || addedChars >= 10) && /https?:\/\/|www\./i.test(curVal)) {
+                tryAutoFetch(120);
+            }
         });
 
         // Automatically start fetching when user pastes into the input!
         urlInput.addEventListener('paste', () => {
-            setTimeout(() => {
-                const val = urlInput.value.trim();
-                if (val.startsWith('http://') || val.startsWith('https://')) {
-                    if (clearBtn) clearBtn.style.display = 'block';
-                    downloadNow();
-                }
-            }, 60);
+            tryAutoFetch(60);
+        });
+
+        // Also allow Ctrl+V / Cmd+V anywhere on the page to focus & auto-fetch
+        document.addEventListener('paste', (e) => {
+            if (!urlInput || document.activeElement === urlInput) return;
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+            const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+            if (/https?:\/\/|www\./i.test(pasted)) {
+                e.preventDefault();
+                urlInput.value = pasted.trim();
+                prevLen = urlInput.value.length;
+                if (clearBtn) clearBtn.style.display = 'block';
+                tryAutoFetch(40);
+            }
         });
 
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
+                clearTimeout(autoFetchTimer);
+                lastAutoFetchedValue = '';
+                prevLen = 0;
                 urlInput.value = '';
                 clearBtn.style.display = 'none';
                 urlInput.focus();
@@ -419,12 +468,14 @@ async function pasteText() {
 
     try {
         const text = await navigator.clipboard.readText();
-        const clean = text.trim();
+        const raw = (text || '').trim();
+        const urlMatch = raw.match(/https?:\/\/[^\s"'<>]+/i);
+        const clean = urlMatch ? urlMatch[0] : (raw.startsWith('www.') ? `https://${raw}` : raw);
         input.value = clean;
         if (clearBtn) clearBtn.style.display = clean ? 'block' : 'none';
 
         // Auto-fetch immediately upon clicking Paste if valid URL!
-        if (clean.startsWith('http://') || clean.startsWith('https://')) {
+        if (/^https?:\/\//i.test(clean)) {
             downloadNow();
             return;
         }
