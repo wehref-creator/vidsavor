@@ -1550,9 +1550,10 @@ class MediaExtractor:
         seen_urls = set()
         title = ""
         thumb = oe_thumb or ""
+        html = ""
 
         try:
-            r = requests.get(url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9'}, timeout=6, allow_redirects=True)
+            r = requests.get(url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9'}, timeout=5, allow_redirects=True)
             html = html_lib.unescape(r.text).replace('\\/', '/')
 
             title_m = re.findall(r'<title>([^<]+)</title>', html)
@@ -1664,13 +1665,41 @@ class MediaExtractor:
                             "size": "Original Resolution",
                             "thumbnail": candidate_thumb
                         })
+
+            # Fallback regex across HTML if neither JSON "orig" nor og:image/oEmbed yielded a Pin image
+            if not photo_results:
+                for img in re.findall(r'https?://i\.pinimg\.com/(?:originals|736x|564x|474x)/[a-zA-Z0-9/_-]{10,80}\.(?:jpg|jpeg|png|webp)', html):
+                    if '/avatars/' in img or '/75x75' in img or '/30x30' in img:
+                        continue
+                    orig_img = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', img)
+                    if not thumb:
+                        thumb = orig_img
+                    if orig_img not in seen_urls:
+                        seen_urls.add(orig_img)
+                        ext = orig_img.split('.')[-1].lower()
+                        photo_results.append({
+                            "url": orig_img,
+                            "type": "photo",
+                            "quality": f"Original High-Res ({ext.upper()})",
+                            "format": ext,
+                            "has_audio": False,
+                            "size": "Original Resolution",
+                            "thumbnail": orig_img
+                        })
+                    if len(photo_results) >= 2:
+                        break
         except Exception as e:
             logger.warning(f"Pinterest direct scrape error: {e}")
 
-        # Tier 2: Run yt-dlp if no verified video was found yet (catches Idea Pins & HLS-only video pins)
-        if not video_results:
+        # Tier 2 & 3: Only run yt-dlp / FreeVideoSave if no verified video was found AND HTML failed OR shows video signals
+        html_has_video_hint = any(k in html.lower() for k in ['pinimg.com/videos', '.m3u8', '"is_video":true', 'video_list'])
+        need_video_fallback = (not video_results) and (not photo_results or html_has_video_hint)
+
+        if need_video_fallback:
             try:
-                with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
+                ydl_pin_opts = dict(self.ydl_opts_base)
+                ydl_pin_opts['socket_timeout'] = 4
+                with yt_dlp.YoutubeDL(ydl_pin_opts) as ydl:
                     info = ydl.extract_info(url, download=False)
                     if info:
                         parsed = self._parse_info(info, 'pinterest', url)
@@ -1679,10 +1708,9 @@ class MediaExtractor:
             except Exception as e:
                 logger.warning(f"Pinterest yt-dlp error: {e}")
 
-        # Tier 3: FreeVideoSave Fallback (helps if Pinterest blocks datacenter IP)
-        if not video_results:
+        if need_video_fallback and not video_results:
             try:
-                fvs_r = requests.post("https://freevideosave.com/fetch", json={"url": url}, headers={'User-Agent': USER_AGENT}, timeout=7)
+                fvs_r = requests.post("https://freevideosave.com/fetch", json={"url": url}, headers={'User-Agent': USER_AGENT}, timeout=5)
                 if fvs_r.status_code == 200:
                     fvs_d = fvs_r.json()
                     if fvs_d.get("status") == "success" and fvs_d.get("results"):
