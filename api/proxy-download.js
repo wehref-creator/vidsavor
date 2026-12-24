@@ -139,19 +139,19 @@ export default async function handler(request) {
       });
     }
 
-    // If FreeVideoSave / googlevideo rejects Vercel datacenter IP with 403, unwrap and redirect directly to the user's residential browser IP
-    if (!cdnRes.ok && cdnRes.status !== 206 && (finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
-      let directGv = finalFetchUrl;
+    // If origin CDN rejects Vercel Edge IP with 403/401 after Referer retry, redirect browser directly to CDN URL
+    if (!cdnRes.ok && cdnRes.status !== 206 && (cdnRes.status === 403 || cdnRes.status === 401 || finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
+      let directUrl = finalFetchUrl;
       try {
-        if (directGv.includes('/download-file')) {
-          const parsedFvs = new URL(directGv);
+        if (directUrl.includes('/download-file')) {
+          const parsedFvs = new URL(directUrl);
           const innerUrl = parsedFvs.searchParams.get('url');
           if (innerUrl && innerUrl.startsWith('http')) {
-            directGv = innerUrl;
+            directUrl = innerUrl;
           }
         }
       } catch (e) {}
-      return Response.redirect(directGv, 302);
+      return Response.redirect(directUrl, 302);
     }
 
     // If failed to stream from origin or fallbacks, return clean error response with CORS

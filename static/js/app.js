@@ -543,16 +543,23 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
         return streamUrl;
     }
 
-    // 3. For FreeVideoSave / googlevideo / VidSSave / SaveNow direct links, return direct URL immediately (avoids slow datacenter 403 proxy wait)
+    // 3. For FreeVideoSave / googlevideo / VidSSave / SaveNow direct links, only bypass proxy for googlevideo.com
+    // (datacenter IPs get 403 on googlevideo). Unwrap Facebook/Instagram/Pinterest/TikTok so they go via proxy-download below.
     if (streamUrl.includes('freevideosave.com/download-file')) {
         try {
             const parsedFvs = new URL(streamUrl);
             const innerGv = parsedFvs.searchParams.get('url');
             if (innerGv && innerGv.startsWith('http')) {
-                return innerGv;
+                if (innerGv.includes('googlevideo.com')) {
+                    return innerGv;
+                }
+                streamUrl = innerGv;
+            } else {
+                return streamUrl;
             }
-        } catch (e) {}
-        return streamUrl;
+        } catch (e) {
+            return streamUrl;
+        }
     }
     if (streamUrl.includes('googlevideo.com') || streamUrl.includes('vidssave.com') || streamUrl.includes('savenow.to') || streamUrl.includes('lbserver.xyz')) {
         return streamUrl;
@@ -728,7 +735,7 @@ async function triggerDirectDownload(streamUrl, filename, btnElement) {
     }
 
     let finalDownloadUrl = resolveDownloadUrl(streamUrl, filename);
-    const openInBlank = typeof streamUrl === 'string' && (streamUrl.includes('freevideosave.com') || streamUrl.includes('googlevideo.com'));
+    const openInBlank = typeof finalDownloadUrl === 'string' && finalDownloadUrl.includes('googlevideo.com');
 
     // Trigger direct stream download to disk
     try {
@@ -1305,9 +1312,9 @@ async function downloadNow() {
                         </div>
                         <div class="row-right">
                             <span class="row-size-pill">Original HD</span>
-                            <button type="button" class="btn-row-download">
+                            <a href="${singleDlUrl}" ${singleDlUrl.includes('googlevideo.com') ? 'target="_blank"' : `download="${cleanName}"`} rel="noopener noreferrer" class="btn-row-download" style="text-decoration:none;">
                                 <i class="fa-solid fa-download"></i> <span>Download</span>
-                            </button>
+                            </a>
                         </div>
                     `;
                     const singleDownloadBtn = singleRow.querySelector('.btn-row-download');
@@ -1415,9 +1422,9 @@ async function downloadNow() {
                             </div>
                             <div class="row-right">
                                 <span class="row-size-pill">${item.size || 'HD File'}</span>
-                                <button type="button" class="btn-row-download">
+                                <a href="${rowDlUrl}" ${rowDlUrl.includes('googlevideo.com') ? 'target="_blank"' : `download="${cleanFilename}"`} rel="noopener noreferrer" class="btn-row-download" style="text-decoration:none;">
                                     <i class="fa-solid fa-download"></i> <span>Download</span>
-                                </button>
+                                </a>
                             </div>
                         `;
 
@@ -1473,6 +1480,22 @@ async function downloadNow() {
                         });
                         container.appendChild(toggleBtn);
                         container.appendChild(fbExtraContainer);
+                    }
+
+                    // Helpful iPhone Safari Save Guide when viewing YouTube download options
+                    const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    const isYouTubeView = (data.platform === 'youtube') || (urlInput && (urlInput.includes('youtube.com') || urlInput.includes('youtu.be')));
+                    if (isIOSDevice && isYouTubeView) {
+                        const iosTip = document.createElement('div');
+                        iosTip.style.cssText = 'margin-top:12px; padding:12px 14px; border-radius:14px; background:#eff6ff; border:1px solid #bfdbfe; text-align:left; font-size:13px; line-height:1.5; color:#1e3a8a;';
+                        iosTip.innerHTML = `
+                            <div style="font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                <i class="fa-brands fa-apple"></i> How to Save YouTube Video on iPhone (Safari):
+                            </div>
+                            <div>1. <strong>Press &amp; hold</strong> any <strong>Download</strong> button above and tap <strong>Download Linked File</strong> (saves directly to your <strong>Files &rarr; Downloads</strong>).</div>
+                            <div style="margin-top:3px;">2. If a video opens in a player tab instead, tap Safari's <strong>Share (&uarr;)</strong> icon at the bottom &rarr; <strong>Save to Files</strong>.</div>
+                        `;
+                        container.appendChild(iosTip);
                     }
                 }
             }

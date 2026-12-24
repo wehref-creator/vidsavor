@@ -110,9 +110,15 @@ def canonicalize_url(raw_url: str) -> str:
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
                 'Accept-Language': 'en-US,en;q=0.9'
             })
-            resp = s.get(url, allow_redirects=True, timeout=6)
-            if resp.url and resp.url.startswith("http"):
-                url = resp.url
+            resp = s.get(url, allow_redirects=True, timeout=5)
+            dest = resp.url or ""
+            dest_lower = dest.lower()
+            if any(w in dest_lower for w in ['/login', '/checkpoint', '/authwall', 'login.php']):
+                qs_next = urllib.parse.parse_qs(urllib.parse.urlparse(dest).query).get('next', [])
+                if qs_next and qs_next[0].startswith('http') and '/login' not in qs_next[0].lower():
+                    url = qs_next[0]
+            elif dest.startswith("http"):
+                url = dest
         except Exception:
             pass
 
@@ -1184,8 +1190,8 @@ class MediaExtractor:
             if idx > 0 and hd_urls and title:
                 break
             try:
-                r = requests.get(endpoint, headers=nav_headers, timeout=6, allow_redirects=True)
-                if r.status_code != 200 or not r.text:
+                r = requests.get(endpoint, headers=nav_headers, timeout=4, allow_redirects=True)
+                if r.status_code != 200 or not r.text or any(w in str(r.url).lower() for w in ['/login', '/checkpoint']):
                     continue
                 text = r.text.replace(r'\/', '/')
 
@@ -1382,7 +1388,8 @@ class MediaExtractor:
             except Exception as e:
                 logger.warning(f"Facebook FreeVideoSave fallback error: {e}")
 
-        # Deduplicate & probe actual byte sizes to guarantee the largest HD stream is #1
+        # Deduplicate & probe actual byte sizes (limit network HEAD probes to avoid Vercel timeout)
+        probe_budget = [3]
         def dedup_and_probe(cands: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             seen = set()
             out = []
@@ -1391,7 +1398,10 @@ class MediaExtractor:
                 if not key or key in seen:
                     continue
                 seen.add(key)
-                b = c.get("bytes") or self._probe_fb_bytes(key, duration_sec)
+                b = c.get("bytes") or 0
+                if not b and probe_budget[0] > 0:
+                    probe_budget[0] -= 1
+                    b = self._probe_fb_bytes(key, duration_sec)
                 c["bytes"] = b
                 out.append(c)
             out.sort(key=lambda x: (x.get("bytes", 0), x.get("height", 0), x.get("tbr", 0)), reverse=True)
@@ -1443,27 +1453,17 @@ class MediaExtractor:
             })
             break  # One clean Normal Quality option matching fdown.net model
 
-        # Add Original Audio (MP3) under More Options
+        # Add Original Audio (M4A) under More Options (use genuine audio-only track when available)
         if audio_candidates:
             best_aud = max(audio_candidates, key=lambda x: x.get("abr", 0))
             aud_size = human_filesize(best_aud["bytes"]) if best_aud["bytes"] > 0 else estimate_stream_size(0, duration_sec, is_audio=True, abr=best_aud["abr"])
             results.append({
                 "url": best_aud["url"],
                 "type": "audio",
-                "quality": "Original Audio (MP3)",
-                "format": "mp3",
+                "quality": "Original Audio (M4A)",
+                "format": "m4a",
                 "has_audio": True,
                 "size": aud_size,
-                "thumbnail": thumb
-            })
-        elif results:
-            results.append({
-                "url": results[0]["url"],
-                "type": "audio",
-                "quality": "Original Audio (MP3)",
-                "format": "mp3",
-                "has_audio": True,
-                "size": estimate_stream_size(0, duration_sec, is_audio=True, abr=192),
                 "thumbnail": thumb
             })
 
@@ -1497,7 +1497,7 @@ class MediaExtractor:
         return None
 
     # =========================================================================
-    # 5. PINTEREST EXTRACTOR
+    # 5. PINTEREST EXTRACTOR (Verified Video + Exact Pin Original Resolution)
     # =========================================================================
     def _extract_pinterest(self, url: str) -> Optional[Dict[str, Any]]:
         # Resolve pin.it shortlinks by following redirect Location headers without triggering cookie wall
@@ -1512,7 +1512,7 @@ class MediaExtractor:
                     if not loc.startswith('http'):
                         loc = urllib.parse.urljoin(cur_u, loc)
                     cur_u = loc
-                    pin_m = re.search(r'/pin/([0-9]+)', cur_u)
+                    pin_m = re.search(r'/pin/(?:[^/]+--)?([0-9]+)', cur_u)
                     if pin_m:
                         url = f"https://www.pinterest.com/pin/{pin_m.group(1)}/"
                         break
@@ -1527,7 +1527,7 @@ class MediaExtractor:
         else:
             url = re.sub(r'https?://[a-zA-Z0-9_-]+\.pinterest\.com', 'https://www.pinterest.com', url)
 
-        # Tier 1 Fallback: Pinterest Official oEmbed
+        # Tier 0 Meta: Pinterest Official oEmbed
         oe_title = ""
         oe_thumb = ""
         oe_author = "Pinterest Creator"
@@ -1544,12 +1544,17 @@ class MediaExtractor:
             except Exception:
                 pass
 
-        # Tier 1: Direct HTML Regex Scraping (HLS to MP4, Direct MP4, /originals/ High-Res)
-        try:
-            r = requests.get(url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9'}, timeout=7, allow_redirects=True)
-            html = r.text.replace('\\/', '/')
+        # Tier 1: Direct Pin HTML & Embedded Relay JSON Extraction
+        video_results: List[Dict[str, Any]] = []
+        photo_results: List[Dict[str, Any]] = []
+        seen_urls = set()
+        title = ""
+        thumb = oe_thumb or ""
 
-            # Title extraction with fallback to og:title
+        try:
+            r = requests.get(url, headers={'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9'}, timeout=6, allow_redirects=True)
+            html = html_lib.unescape(r.text).replace('\\/', '/')
+
             title_m = re.findall(r'<title>([^<]+)</title>', html)
             title = title_m[0].split('|')[0].strip() if title_m else ""
             if not title or title.lower() == "pinterest":
@@ -1559,139 +1564,180 @@ class MediaExtractor:
             if not title:
                 title = oe_title or "Pinterest Media"
 
-            results = []
-            seen_urls = set()
-
-            # 1. Look for direct MP4 videos in page content / JSON
-            mp4s = re.findall(r'https?://v[0-9]?\.pinimg\.com/videos/[^\s"\'<>\\]+\.mp4[^\s"\'<>\\]*', html)
-            for m in mp4s:
-                clean_m = m.split('&amp;')[0]
-                if clean_m not in seen_urls:
-                    seen_urls.add(clean_m)
-                    results.append({
-                        "url": clean_m,
-                        "type": "video",
-                        "quality": "1080p / 720p HD Video",
-                        "format": "mp4",
-                        "has_audio": True,
-                        "size": "HD MP4",
-                        "thumbnail": oe_thumb or ""
-                    })
-
-            # 2. Look for HLS m3u8 streams and convert to progressive 720p MP4
-            m3u8s = re.findall(r'https?://v[0-9]?\.pinimg\.com/videos/[^\s"\'<>\\]+\.m3u8[^\s"\'<>\\]*', html)
-            for m in m3u8s:
-                # Progressive conversion formula for Pinterest HLS
-                conv_mp4 = re.sub(r'/hls/', '/720p/', m)
-                conv_mp4 = re.sub(r'master\.m3u8.*', 'video.mp4', conv_mp4)
-                conv_mp4 = re.sub(r'\.m3u8.*', '.mp4', conv_mp4)
-                if conv_mp4 not in seen_urls:
-                    seen_urls.add(conv_mp4)
-                    results.append({
-                        "url": conv_mp4,
-                        "type": "video",
-                        "quality": "HD Video (MP4)",
-                        "format": "mp4",
-                        "has_audio": True,
-                        "size": "720p MP4",
-                        "thumbnail": oe_thumb or ""
-                    })
-
-            # 3. Look for cover / high-res images
-            thumb = oe_thumb or ""
             og_img = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:)?image["\'][^>]+content=["\']([^"\']+)["\']', html)
             if og_img and og_img.group(1).startswith('http'):
                 thumb = og_img.group(1)
 
-            imgs = re.findall(r'https?://i\.pinimg\.com/[0-9a-zA-Z_/-]+/[a-f0-9]{32}\.(?:jpg|png|webp)', html)
-            for img in imgs:
-                orig_img = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', img)
-                if not thumb:
-                    thumb = orig_img
-                if orig_img not in seen_urls:
-                    seen_urls.add(orig_img)
-                    ext = orig_img.split('.')[-1].lower()
-                    results.append({
-                        "url": orig_img,
+            # 1a. Extract genuine MP4 URLs from Pinterest video_list JSON & HTML
+            # Prioritize explicit V_1080P / V_720P / V_EXP7 / V_480P JSON entries first
+            for vm in re.finditer(r'"(V_(?:1080P|720P|EXP7|480P|360P))"\s*:\s*\{[^}]*?"url"\s*:\s*"(https?://[^"]+\.mp4[^"]*)"', html):
+                v_tag, v_u = vm.group(1), vm.group(2).split('&amp;')[0]
+                if v_u not in seen_urls:
+                    seen_urls.add(v_u)
+                    q_label = "1080p Full HD Video" if "1080" in v_tag else ("720p HD Video" if "720" in v_tag or "EXP7" in v_tag else "480p Video")
+                    video_results.append({
+                        "url": v_u,
+                        "type": "video",
+                        "quality": q_label,
+                        "format": "mp4",
+                        "has_audio": True,
+                        "size": "HD MP4" if "720" in q_label or "1080" in q_label else "SD MP4",
+                        "thumbnail": thumb
+                    })
+
+            # 1b. Any remaining direct .mp4 URLs on v*.pinimg.com
+            for m in re.findall(r'https?://v[0-9a-zA-Z]*\.pinimg\.com/videos/[^\s"\'<>\\]+\.mp4[^\s"\'<>\\]*', html):
+                clean_m = m.split('&amp;')[0]
+                if clean_m not in seen_urls:
+                    seen_urls.add(clean_m)
+                    q_label = "1080p HD Video" if "1080" in clean_m else ("720p HD Video" if "720" in clean_m else "HD Video (MP4)")
+                    video_results.append({
+                        "url": clean_m,
+                        "type": "video",
+                        "quality": q_label,
+                        "format": "mp4",
+                        "has_audio": True,
+                        "size": "HD MP4",
+                        "thumbnail": thumb
+                    })
+
+            # 1c. If only HLS .m3u8 exists in HTML, probe candidate progressive MP4 paths with HEAD so we never return a 404 link
+            if not video_results:
+                m3u8s = re.findall(r'https?://v[0-9a-zA-Z]*\.pinimg\.com/videos/[^\s"\'<>\\]+\.m3u8[^\s"\'<>\\]*', html)
+                for m_hls in m3u8s[:2]:
+                    for variant in ['/720p/', '/expMp4/', '/480p/']:
+                        cand_mp4 = re.sub(r'/hls/', variant, m_hls)
+                        cand_mp4 = re.sub(r'master\.m3u8.*', 'video.mp4', cand_mp4)
+                        cand_mp4 = re.sub(r'\.m3u8.*', '.mp4', cand_mp4)
+                        if cand_mp4 in seen_urls:
+                            continue
+                        try:
+                            hd = requests.head(cand_mp4, headers={'User-Agent': USER_AGENT}, timeout=2.0, allow_redirects=True)
+                            if hd.status_code == 200:
+                                seen_urls.add(cand_mp4)
+                                video_results.append({
+                                    "url": cand_mp4,
+                                    "type": "video",
+                                    "quality": "720p HD Video" if "720" in variant or "expMp4" in variant else "480p Video",
+                                    "format": "mp4",
+                                    "has_audio": True,
+                                    "size": "HD MP4",
+                                    "thumbnail": thumb
+                                })
+                                break
+                        except Exception:
+                            pass
+
+            # 2. Extract exact Pin original image ("orig":{"width":...,"url":"..."}) BEFORE sidebar regexes
+            orig_json_urls = re.findall(r'"orig"\s*:\s*\{[^}]*?"url"\s*:\s*"(https?://i\.pinimg\.com/originals/[^"]+)"', html)
+            for oimg in orig_json_urls[:2]:
+                if oimg not in seen_urls:
+                    seen_urls.add(oimg)
+                    ext = oimg.split('?')[0].split('.')[-1].lower()
+                    if ext not in ('jpg', 'jpeg', 'png', 'webp', 'gif'):
+                        ext = 'jpg'
+                    photo_results.append({
+                        "url": oimg,
                         "type": "photo",
                         "quality": f"Original High-Res ({ext.upper()})",
                         "format": ext,
                         "has_audio": False,
                         "size": "Original Resolution",
-                        "thumbnail": orig_img
-                    })
-                if len(results) >= 5:
-                    break
-
-            if oe_thumb and oe_thumb not in seen_urls:
-                orig_oe = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', oe_thumb)
-                if orig_oe not in seen_urls:
-                    seen_urls.add(orig_oe)
-                    results.append({
-                        "url": orig_oe,
-                        "type": "photo",
-                        "quality": "Original High-Res (JPG)",
-                        "format": "jpg",
-                        "has_audio": False,
-                        "size": "Original Resolution",
-                        "thumbnail": oe_thumb
+                        "thumbnail": oimg
                     })
 
-            if results:
-                final_thumb = thumb or oe_thumb or results[0].get('thumbnail') or ""
-                for item in results:
-                    if not item.get('thumbnail'):
-                        item['thumbnail'] = final_thumb
-
-                return {
-                    "status": "success",
-                    "title": title or oe_title or "Pinterest Media",
-                    "thumbnail": final_thumb,
-                    "type": results[0]["type"],
-                    "download": results[0]["url"],
-                    "author": oe_author,
-                    "duration": "",
-                    "platform": "pinterest",
-                    "results": results
-                }
+            # Fallback to upgraded og:image / oEmbed thumbnail if no "orig" JSON match was found
+            for candidate_thumb in [thumb, oe_thumb]:
+                if candidate_thumb and candidate_thumb.startswith('http'):
+                    orig_u = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', candidate_thumb)
+                    if orig_u not in seen_urls and '/avatars/' not in orig_u:
+                        seen_urls.add(orig_u)
+                        ext = orig_u.split('?')[0].split('.')[-1].lower()
+                        if ext not in ('jpg', 'jpeg', 'png', 'webp', 'gif'):
+                            ext = 'jpg'
+                        photo_results.append({
+                            "url": orig_u,
+                            "type": "photo",
+                            "quality": f"Original High-Res ({ext.upper()})",
+                            "format": ext,
+                            "has_audio": False,
+                            "size": "Original Resolution",
+                            "thumbnail": candidate_thumb
+                        })
         except Exception as e:
-            logger.warning(f"Pinterest regex error: {e}")
+            logger.warning(f"Pinterest direct scrape error: {e}")
 
-        # Tier 2: If oEmbed succeeded with thumbnail, return high-res image
-        if oe_thumb:
-            orig_oe = re.sub(r'https?://i\.pinimg\.com/[^/]+/', 'https://i.pinimg.com/originals/', oe_thumb)
+        # Tier 2: Run yt-dlp if no verified video was found yet (catches Idea Pins & HLS-only video pins)
+        if not video_results:
+            try:
+                with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
+                    info = ydl.extract_info(url, download=False)
+                    if info:
+                        parsed = self._parse_info(info, 'pinterest', url)
+                        if parsed and parsed.get('results'):
+                            return parsed
+            except Exception as e:
+                logger.warning(f"Pinterest yt-dlp error: {e}")
+
+        # Tier 3: FreeVideoSave Fallback (helps if Pinterest blocks datacenter IP)
+        if not video_results:
+            try:
+                fvs_r = requests.post("https://freevideosave.com/fetch", json={"url": url}, headers={'User-Agent': USER_AGENT}, timeout=7)
+                if fvs_r.status_code == 200:
+                    fvs_d = fvs_r.json()
+                    if fvs_d.get("status") == "success" and fvs_d.get("results"):
+                        fvs_thumb = unpack_token_url(fvs_d.get("thumbnail") or "") or thumb
+                        results = []
+                        for m in fvs_d.get("results") or []:
+                            raw_u = str(m.get("url") or "").strip()
+                            if not raw_u:
+                                continue
+                            if raw_u.startswith("/"):
+                                raw_u = "https://freevideosave.com" + raw_u
+                            unpacked = unpack_token_url(raw_u)
+                            final_u = unpacked if unpacked.startswith("http") else raw_u
+                            itype = str(m.get("type") or "video").lower()
+                            results.append({
+                                "url": final_u,
+                                "type": "photo" if itype in ("image", "photo") else "video",
+                                "quality": str(m.get("quality") or "HD MP4"),
+                                "format": "jpg" if itype in ("image", "photo") else "mp4",
+                                "has_audio": itype not in ("image", "photo"),
+                                "size": str(m.get("size") or "HD File"),
+                                "thumbnail": fvs_thumb
+                            })
+                        if results:
+                            return {
+                                "status": "success",
+                                "title": str(fvs_d.get("title") or title or "Pinterest Media")[:110],
+                                "thumbnail": fvs_thumb,
+                                "type": results[0]["type"],
+                                "download": results[0]["url"],
+                                "author": oe_author,
+                                "duration": "",
+                                "platform": "pinterest",
+                                "results": results
+                            }
+            except Exception as e:
+                logger.warning(f"Pinterest FreeVideoSave error: {e}")
+
+        combined_results = video_results + photo_results
+        if combined_results:
+            final_thumb = thumb or oe_thumb or combined_results[0].get('thumbnail') or ""
+            for item in combined_results:
+                if not item.get('thumbnail'):
+                    item['thumbnail'] = final_thumb
             return {
                 "status": "success",
-                "title": oe_title or "Pinterest Media",
-                "thumbnail": oe_thumb,
-                "type": "photo",
-                "download": orig_oe,
+                "title": title or oe_title or "Pinterest Media",
+                "thumbnail": final_thumb,
+                "type": combined_results[0]["type"],
+                "download": combined_results[0]["url"],
                 "author": oe_author,
                 "duration": "",
                 "platform": "pinterest",
-                "results": [
-                    {
-                        "url": orig_oe,
-                        "type": "photo",
-                        "quality": "Original High-Res (JPG)",
-                        "format": "jpg",
-                        "has_audio": False,
-                        "size": "Original Resolution",
-                        "thumbnail": oe_thumb
-                    }
-                ]
+                "results": combined_results
             }
-
-        # Tier 3: yt-dlp
-        try:
-            with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
-                info = ydl.extract_info(url, download=False)
-                if info:
-                    parsed = self._parse_info(info, 'pinterest', url)
-                    if parsed and parsed.get('results'):
-                        return parsed
-        except Exception as e:
-            logger.warning(f"Pinterest yt-dlp error: {e}")
 
         return None
 
