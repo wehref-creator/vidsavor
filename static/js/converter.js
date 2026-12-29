@@ -1773,8 +1773,15 @@
         });
 
         // Popover interactions
+        if (dom.pickerPopover) {
+            dom.pickerPopover.addEventListener('click', (e) => {
+                // Prevent clicks inside the popover (including re-rendered category buttons) from bubbling to document and closing it
+                e.stopPropagation();
+            });
+        }
         dom.pickerSearch.addEventListener('input', renderPickerPopover);
         dom.pickerSidebar.addEventListener('click', (e) => {
+            e.stopPropagation();
             const catBtn = e.target.closest('[data-pick-cat]');
             if (catBtn && state.pickerContext) {
                 state.pickerContext.activeCat = catBtn.dataset.pickCat;
@@ -1783,6 +1790,7 @@
             }
         });
         dom.pickerGrid.addEventListener('click', (e) => {
+            e.stopPropagation();
             const fmtBtn = e.target.closest('[data-pick-fmt]');
             if (!fmtBtn || !state.pickerContext) return;
             const chosen = fmtBtn.dataset.pickFmt;

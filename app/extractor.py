@@ -108,7 +108,10 @@ def canonicalize_url(raw_url: str) -> str:
             s.headers.update({
                 'User-Agent': USER_AGENT,
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Accept-Language': 'en-US,en;q=0.9'
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Sec-Fetch-Site': 'none',
+                'Sec-Fetch-Mode': 'navigate',
+                'Sec-Fetch-Dest': 'document',
             })
             resp = s.get(url, allow_redirects=True, timeout=5)
             dest = resp.url or ""
@@ -146,7 +149,7 @@ def canonicalize_url(raw_url: str) -> str:
     # Facebook normalization & parameter cleanup
     if 'facebook.com' in url.lower() or 'fb.com' in url.lower():
         url = re.sub(r'^https?://(?:m|mbasic|mobile|touch|web)\.facebook\.com', 'https://www.facebook.com', url, flags=re.IGNORECASE)
-        url = re.sub(r'[?&](mibextid|sfnsn|rdid|ref|fs|paipv|eav)=[^&#]*', '', url)
+        url = re.sub(r'[?&](mibextid|sfnsn|rdid|ref|fs|paipv|eav|__tn__|__cft__\[\d+\]|__cft__%5B\d+%5D)=[^&#]*', '', url)
         if url.endswith('?') or url.endswith('&'):
             url = url[:-1]
 
@@ -1163,8 +1166,105 @@ class MediaExtractor:
             return int((efg["bitrate"] / 8.0) * duration_sec)
         return 0
 
+    @staticmethod
+    def _extract_fb_target_id(url: str) -> str:
+        """Extract the canonical numeric Facebook video/reel ID from a URL when present."""
+        if not url:
+            return ""
+        patterns = [
+            r'[?&](?:v|video_id|story_fbid)=(\d{7,22})',
+            r'/(?:reel|videos?|watch)(?:/[^/?#]+)?/(\d{7,22})(?:[/?#]|$)',
+            r'/video\.php\?(?:[^#]*&)?v=(\d{7,22})',
+        ]
+        for pat in patterns:
+            m = re.search(pat, url, flags=re.IGNORECASE)
+            if m:
+                return m.group(1)
+        return ""
+
+    @staticmethod
+    def _scope_fb_html_to_video(text: str, target_vid: str) -> str:
+        """
+        Isolate JSON slices belonging strictly to `target_vid` so Up Next / creator feed
+        videos on the same Facebook page never leak into the stream candidate pool.
+        """
+        if not text or not target_vid:
+            return ""
+
+        vid_key_pat = re.compile(r'"(?:video_id|videoId|id|legacy_id)"\s*:\s*"(\d{7,22})"')
+        target_pat = re.compile(rf'"(?:video_id|videoId|id|legacy_id|target_id)"\s*:\s*"{re.escape(target_vid)}"')
+        matches = list(target_pat.finditer(text))
+        if not matches:
+            return ""
+
+        # Bound each slice by clamping out the enclosing JSON objects of any non-target video IDs
+        slices: List[str] = []
+        covered_ranges: List[tuple] = []
+        for m in matches:
+            pos = m.start()
+            # Skip if already inside an extracted slice
+            if any(a <= pos <= b for a, b in covered_ranges):
+                continue
+
+            win_start = max(0, pos - 2200)
+            win_end = min(len(text), pos + 6500)
+
+            # Clamp start right after the closing '}' of the last different video object before `pos`
+            prev_others = [o for o in vid_key_pat.finditer(text, win_start, pos) if o.group(1) != target_vid]
+            if prev_others:
+                last_other = prev_others[-1]
+                depth = 0
+                in_str = False
+                esc = False
+                cut_at = last_other.end()
+                for idx in range(last_other.start(), pos):
+                    ch = text[idx]
+                    if esc:
+                        esc = False
+                    elif ch == '\\':
+                        esc = True
+                    elif ch == '"':
+                        in_str = not in_str
+                    elif not in_str:
+                        if ch == '{':
+                            depth += 1
+                        elif ch == '}':
+                            if depth == 0:
+                                cut_at = idx + 1
+                                break
+                            depth -= 1
+                win_start = max(win_start, cut_at)
+
+            # Clamp end right before the opening '{' of the next different video object after `m.end()`
+            next_others = [o for o in vid_key_pat.finditer(text, m.end(), win_end) if o.group(1) != target_vid]
+            if next_others:
+                first_other = next_others[0]
+                depth = 0
+                in_str = False
+                esc = False
+                cut_end = first_other.start()
+                for idx in range(first_other.start() - 1, m.end() - 1, -1):
+                    ch = text[idx]
+                    if ch == '"' and (idx == 0 or text[idx - 1] != '\\'):
+                        in_str = not in_str
+                    elif not in_str:
+                        if ch == '}':
+                            depth += 1
+                        elif ch == '{':
+                            if depth == 0:
+                                cut_end = idx
+                                break
+                            depth -= 1
+                win_end = min(win_end, cut_end)
+
+            if win_end > win_start:
+                covered_ranges.append((win_start, win_end))
+                slices.append(text[win_start:win_end])
+
+        return "\n".join(slices)
+
     def _scrape_fb_html_sources(self, url: str) -> Dict[str, Any]:
-        """Scrape HD/SD streams and rich metadata from Facebook page & embedded player."""
+        """Scrape HD/SD streams and rich metadata strictly for the requested Facebook video."""
         nav_headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -1180,14 +1280,19 @@ class MediaExtractor:
         description = ""
         author = ""
         duration_sec: Optional[float] = None
+        scoped = False
+        target_vid = self._extract_fb_target_id(url)
 
-        candidate_endpoints = [url]
+        # Prefer single-video embed plugin first when URL isn't already plugin, as it never embeds creator "Up Next" feeds
+        candidate_endpoints: List[tuple] = []
         if 'facebook.com' in url.lower() and '/plugins/video.php' not in url.lower():
-            candidate_endpoints.append(f"https://www.facebook.com/plugins/video.php?href={urllib.parse.quote(url, safe='')}&show_text=0")
+            plugin_ep = f"https://www.facebook.com/plugins/video.php?href={urllib.parse.quote(url, safe='')}&show_text=0"
+            candidate_endpoints.append((plugin_ep, True))
+        candidate_endpoints.append((url, False))
 
-        for idx, endpoint in enumerate(candidate_endpoints):
-            # Skip plugin endpoint if direct already found both HD & metadata
-            if idx > 0 and hd_urls and title:
+        for idx, (endpoint, is_plugin) in enumerate(candidate_endpoints):
+            # Skip full page if isolated plugin embed already returned both HD and metadata
+            if idx > 0 and hd_urls and title and scoped:
                 break
             try:
                 r = requests.get(endpoint, headers=nav_headers, timeout=4, allow_redirects=True)
@@ -1195,48 +1300,80 @@ class MediaExtractor:
                     continue
                 text = r.text.replace(r'\/', '/')
 
-                # 1. Extract progressive_urls JSON blocks
-                for m in re.finditer(r'"progressive_url"\s*:\s*"([^"]+)"[^\}]{0,300}?"quality"\s*:\s*"([^"]+)"', text):
-                    u_dec = self._decode_fb_url(m.group(1))
-                    q_val = m.group(2).upper()
-                    if u_dec.startswith('http'):
-                        if 'HD' in q_val:
-                            if u_dec not in hd_urls: hd_urls.append(u_dec)
-                        else:
-                            if u_dec not in sd_urls: sd_urls.append(u_dec)
+                # Discover target_vid from redirected URL or og:url / canonical if initial URL was a share/post link
+                if not target_vid:
+                    target_vid = self._extract_fb_target_id(str(r.url or ''))
+                if not target_vid:
+                    og_u_m = re.search(r'<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)["\']', text)
+                    if og_u_m:
+                        target_vid = self._extract_fb_target_id(html_lib.unescape(og_u_m.group(1)))
 
-                # 2. Extract classic & modern native HD keys
-                for pat in [
-                    r'"browser_native_hd_url"\s*:\s*"([^"]+)"',
-                    r'"playable_url_quality_hd"\s*:\s*"([^"]+)"',
-                    r'"hd_src_no_ratelimit"\s*:\s*"([^"]+)"',
-                    r'"hd_src"\s*:\s*"([^"]+)"',
-                ]:
-                    for match_u in re.findall(pat, text):
-                        u_dec = self._decode_fb_url(match_u)
-                        if u_dec.startswith('http') and u_dec not in hd_urls:
-                            hd_urls.append(u_dec)
+                # Determine isolated search buffer for stream extraction
+                if is_plugin:
+                    scoped_plugin = self._scope_fb_html_to_video(text, target_vid) if target_vid else ""
+                    stream_text = scoped_plugin or text
+                    scoped = True
+                elif target_vid:
+                    scoped_slices = self._scope_fb_html_to_video(text, target_vid)
+                    if scoped_slices:
+                        stream_text = scoped_slices
+                        scoped = True
+                    else:
+                        # Avoid pulling unrelated creator/Up-Next streams from unscoped full pages
+                        stream_text = ""
+                else:
+                    # Unknown video ID on full page: only allow first match if no scoped source succeeded later
+                    stream_text = text
 
-                # 3. Extract SD keys
-                for pat in [
-                    r'"browser_native_sd_url"\s*:\s*"([^"]+)"',
-                    r'"playable_url"\s*:\s*"([^"]+)"',
-                    r'"sd_src_no_ratelimit"\s*:\s*"([^"]+)"',
-                    r'"sd_src"\s*:\s*"([^"]+)"',
-                ]:
-                    for match_u in re.findall(pat, text):
-                        u_dec = self._decode_fb_url(match_u)
-                        if u_dec.startswith('http') and u_dec not in sd_urls and u_dec not in hd_urls:
-                            sd_urls.append(u_dec)
+                if stream_text:
+                    # 1. Extract progressive_urls JSON blocks
+                    for m in re.finditer(r'"progressive_url"\s*:\s*"([^"]+)"[^\}]{0,300}?"quality"\s*:\s*"([^"]+)"', stream_text):
+                        u_dec = self._decode_fb_url(m.group(1))
+                        q_val = m.group(2).upper()
+                        if u_dec.startswith('http'):
+                            if 'HD' in q_val:
+                                if u_dec not in hd_urls: hd_urls.append(u_dec)
+                            else:
+                                if u_dec not in sd_urls: sd_urls.append(u_dec)
 
-                # 4. Metadata (clean title, description, author, duration, thumbnail)
+                    # 2. Extract classic & modern native HD keys
+                    for pat in [
+                        r'"browser_native_hd_url"\s*:\s*"([^"]+)"',
+                        r'"playable_url_quality_hd"\s*:\s*"([^"]+)"',
+                        r'"hd_src_no_ratelimit"\s*:\s*"([^"]+)"',
+                        r'"hd_src"\s*:\s*"([^"]+)"',
+                    ]:
+                        for match_u in re.findall(pat, stream_text):
+                            u_dec = self._decode_fb_url(match_u)
+                            if u_dec.startswith('http') and u_dec not in hd_urls:
+                                hd_urls.append(u_dec)
+
+                    # 3. Extract SD keys
+                    for pat in [
+                        r'"browser_native_sd_url"\s*:\s*"([^"]+)"',
+                        r'"playable_url"\s*:\s*"([^"]+)"',
+                        r'"sd_src_no_ratelimit"\s*:\s*"([^"]+)"',
+                        r'"sd_src"\s*:\s*"([^"]+)"',
+                    ]:
+                        for match_u in re.findall(pat, stream_text):
+                            u_dec = self._decode_fb_url(match_u)
+                            if u_dec.startswith('http') and u_dec not in sd_urls and u_dec not in hd_urls:
+                                sd_urls.append(u_dec)
+
+                    # If unscoped full page was parsed, keep only the very first stream of each tier
+                    if not is_plugin and not target_vid:
+                        hd_urls = hd_urls[:1]
+                        sd_urls = sd_urls[:1]
+
+                # 4. Metadata (clean title, description, author, duration, thumbnail) — prefer scoped/plugin buffer
+                meta_text = stream_text or text
                 if not author:
                     for pat in [
                         r'"ownerName"\s*:\s*"([^"]+)"',
                         r'"video_owner"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"',
                         r'"actors"\s*:\s*\[\s*\{\s*"__typename"\s*:\s*"[^"]+"\s*,\s*"name"\s*:\s*"([^"]+)"',
                     ]:
-                        am = re.search(pat, text)
+                        am = re.search(pat, meta_text) or (re.search(pat, text) if meta_text is not text else None)
                         if am:
                             cand_author = html_lib.unescape(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), am.group(1))).strip()
                             if cand_author and cand_author.lower() not in ('facebook', 'watch', 'reels'):
@@ -1246,7 +1383,7 @@ class MediaExtractor:
                                 author = cand_author
 
                 if duration_sec is None:
-                    dm = re.search(r'"playable_duration_in_ms"\s*:\s*([0-9]+)', text)
+                    dm = re.search(r'"playable_duration_in_ms"\s*:\s*([0-9]+)', meta_text)
                     if dm:
                         ms_val = int(dm.group(1))
                         if ms_val > 0:
@@ -1257,7 +1394,7 @@ class MediaExtractor:
                         r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
                         r'"message"\s*:\s*\{\s*"text"\s*:\s*"([^"]+)"',
                     ]:
-                        descm = re.search(pat, text)
+                        descm = re.search(pat, text if 'og:' in pat else meta_text)
                         if descm:
                             cleaned_d = self._clean_fb_title(re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), descm.group(1)))
                             if cleaned_d:
@@ -1283,7 +1420,7 @@ class MediaExtractor:
                         r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
                         r'"image"\s*:\s*\{\s*"uri"\s*:\s*"(https://scontent[^"]+)"',
                     ]:
-                        thm = re.search(pat, text)
+                        thm = re.search(pat, text if 'og:' in pat else meta_text)
                         if thm:
                             thumb = self._decode_fb_url(thm.group(1))
                             if thumb.startswith('http'):
@@ -1299,6 +1436,7 @@ class MediaExtractor:
             "description": description,
             "author": author,
             "duration_sec": duration_sec,
+            "scoped": scoped,
         }
 
     def _extract_facebook(self, url: str) -> Optional[Dict[str, Any]]:
@@ -1306,21 +1444,22 @@ class MediaExtractor:
         sd_candidates: List[Dict[str, Any]] = []
         audio_candidates: List[Dict[str, Any]] = []
 
-        # Step 1: Direct Facebook HTML & Plugin Extraction (gives native fbcdn.net HD/SD + clean metadata)
+        # Step 1: Direct Facebook HTML & Plugin Extraction (scoped to target video ID)
         scraped = self._scrape_fb_html_sources(url)
         thumb = scraped.get("thumb") or ""
         title = scraped.get("title") or ""
         description = scraped.get("description") or ""
         author = scraped.get("author") or ""
         duration_sec = scraped.get("duration_sec")
+        is_scoped = bool(scraped.get("scoped"))
 
         for u in scraped.get("hd_urls", []):
             hd_candidates.append({"url": u, "height": self._parse_fb_efg(u).get("height") or 720, "source": "direct_hd"})
         for u in scraped.get("sd_urls", []):
             sd_candidates.append({"url": u, "height": self._parse_fb_efg(u).get("height") or 360, "source": "direct_sd"})
 
-        # Step 2: yt-dlp (runs if HD is still missing or metadata is incomplete)
-        if not hd_candidates or not title:
+        # Step 2: yt-dlp (always run if scrape wasn't strictly scoped, HD missing, or title missing)
+        if not is_scoped or not hd_candidates or not title:
             try:
                 with yt_dlp.YoutubeDL(self.ydl_opts_base) as ydl:
                     info = ydl.extract_info(url, download=False)
@@ -1336,6 +1475,8 @@ class MediaExtractor:
                         if not thumb:
                             thumb = info.get('thumbnail') or ""
 
+                        yt_hd: List[Dict[str, Any]] = []
+                        yt_sd: List[Dict[str, Any]] = []
                         for f in (info.get('formats') or []):
                             fu = f.get('url')
                             if not fu:
@@ -1353,9 +1494,17 @@ class MediaExtractor:
                                 is_hd = ('hd' in fid) or (h >= 720) or ('tag=hd' in fu.lower())
                                 item = {"url": fu, "height": h or (720 if is_hd else 360), "tbr": tbr, "bytes": int(fsize or 0), "source": f"ytdlp_{fid}"}
                                 if is_hd:
-                                    hd_candidates.append(item)
+                                    yt_hd.append(item)
                                 else:
-                                    sd_candidates.append(item)
+                                    yt_sd.append(item)
+
+                        # When initial HTML wasn't strictly scoped, trust yt-dlp's exact target video streams first
+                        if not is_scoped and (yt_hd or yt_sd):
+                            hd_candidates = yt_hd
+                            sd_candidates = yt_sd
+                        else:
+                            hd_candidates.extend(yt_hd)
+                            sd_candidates.extend(yt_sd)
             except Exception as e:
                 logger.warning(f"Facebook yt-dlp error: {e}")
 
