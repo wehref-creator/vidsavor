@@ -1,8 +1,3 @@
-/**
- * VidSavor Extension - Background Service Worker (Manifest V3)
- * Handles context menus, tab monitoring, and download redirects
- */
-
 const VID_SAVOR_BASE = "https://vidsavor.com";
 
 // 1. Create Context Menus upon extension install/update
@@ -32,7 +27,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     }
 
     const isAudio = info.menuItemId === "vidsavor-download-audio";
-    const destination = isAudio 
+    const destination = isAudio
         ? `${VID_SAVOR_BASE}/audio?url=${encodeURIComponent(targetUrl)}`
         : `${VID_SAVOR_BASE}/?url=${encodeURIComponent(targetUrl)}`;
 

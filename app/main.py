@@ -50,7 +50,7 @@ class FetchRequest(BaseModel):
 @app.post("/api/index.py")
 @app.post("/api")
 async def fetch_media(request: Request, req: Optional[FetchRequest] = None):
-    """Primary extraction endpoint matching freevideosave.com contract."""
+    """Primary media extraction endpoint for VidSavor.com."""
     body_dict = {}
     try:
         body_dict = await request.json()

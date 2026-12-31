@@ -20,7 +20,6 @@ body {
     gap: 14px;
 }
 
-/* Header */
 .popup-header {
     display: flex;
     align-items: center;
@@ -86,7 +85,6 @@ body {
     box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
 }
 
-/* Active Detection Card */
 .active-detection-card {
     background: #ffffff;
     border: 1.5px solid #e5e7eb;
@@ -158,7 +156,6 @@ body {
     transform: translateY(0);
 }
 
-/* Input Section */
 .input-section {
     display: flex;
     flex-direction: column;
@@ -233,7 +230,6 @@ body {
     background: #1f2937;
 }
 
-/* Platforms Chips */
 .platforms-supported {
     display: flex;
     flex-wrap: wrap;
@@ -251,7 +247,6 @@ body {
     color: #4b5563;
 }
 
-/* Footer */
 .popup-footer {
     display: flex;
     align-items: center;

@@ -42,6 +42,5 @@
 
 - Founder & Architect: Laxman A. Sapkota
 - Canonical Domain: https://www.vidsavor.com
-- Source Repository: https://github.com/wehref-creator/vidsavor
 - Architecture: Zero-log, privacy-first web application; exclusively processes publicly accessible links for personal fair-use offline reference (17 U.S.C. § 107).
 - [About VidSavor](https://www.vidsavor.com/about-us) | [Contact](https://www.vidsavor.com/contact-us) | [DMCA](https://www.vidsavor.com/dmca-policy) | [Privacy Policy](https://www.vidsavor.com/privacy-policy) | [Terms of Service](https://www.vidsavor.com/terms-of-service)

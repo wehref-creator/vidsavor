@@ -1,7 +1,3 @@
-/**
- * VidSavor Extension - Popup Controller
- */
-
 const VID_SAVOR_BASE = "https://vidsavor.com";
 
 document.addEventListener('DOMContentLoaded', async () => {

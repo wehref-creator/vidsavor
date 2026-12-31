@@ -1,8 +1,3 @@
-/**
- * VidSavor Extension - Content Script
- * Injects floating 1-click Download buttons directly into social media reels and video pages
- */
-
 (function () {
     'use strict';
 
@@ -46,7 +41,7 @@
             e.preventDefault();
 
             const currentUrl = window.location.href;
-            
+
             // Visual feedback
             const textSpan = pill.querySelector('.vidsavor-pill-text');
             if (textSpan) textSpan.textContent = 'Opening...';

@@ -1,8 +1,3 @@
-/* ==========================================================================
-   VidSavor Creator Hub Stylesheet
-   Powers /sound-effects, /meme-sounds, and /meme-clips
-   ========================================================================== */
-
 .hub-hero {
     padding: 70px 6% 40px;
     text-align: center;
@@ -40,7 +35,6 @@
     line-height: 1.6;
 }
 
-/* Hub Search & Filter Bar */
 .hub-search-wrapper {
     max-width: 680px;
     margin: 0 auto 28px;
@@ -83,7 +77,6 @@
     color: var(--text-subtle);
 }
 
-/* Category Filter Tabs */
 .category-tabs-scroll {
     display: flex;
     align-items: center;
@@ -122,7 +115,6 @@
     box-shadow: 0 4px 14px rgba(0,0,0,0.15);
 }
 
-/* Hub Grid Container */
 .hub-container {
     max-width: 1280px;
     margin: 0 auto;
@@ -163,9 +155,6 @@
     background: #fee2e2;
 }
 
-/* =========================================================================
-   1. SOUND EFFECTS CARD STYLES
-   ========================================================================= */
 .sound-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -259,7 +248,6 @@
     font-weight: 600;
 }
 
-/* Sound Waveform Visualizer simulation */
 .sound-waveform {
     display: flex;
     align-items: center;
@@ -329,9 +317,6 @@
     border-color: #111827;
 }
 
-/* =========================================================================
-   2. MEME SOUNDBOARD BUTTON STYLES
-   ========================================================================= */
 .soundboard-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -419,9 +404,6 @@
     border-color: #111827;
 }
 
-/* =========================================================================
-   3. MEME VIDEO CLIPS STYLES
-   ========================================================================= */
 .clips-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -529,7 +511,6 @@
     background: #7c3aed;
 }
 
-/* Responsive tweaks */
 @media (max-width: 768px) {
     .hub-hero { padding: 40px 5% 24px; }
     .hub-title { font-size: 1.85rem; }
@@ -538,7 +519,6 @@
     .clips-grid { grid-template-columns: 1fr; }
 }
 
-/* Infinite scroll & Drive CTA extensions */
 .hub-loading-spinner {
     display: flex;
     flex-direction: column;

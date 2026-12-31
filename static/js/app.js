@@ -1,8 +1,3 @@
-/**
- * VidSavor.com - Core Client Engine
- * Google Antigravity Particle Physics, Mega Menus, Auto-Fetch & Downloader
- */
-
 // 1. Force Unregister Old Service Workers & Wipe Stale Browser Caches
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then((registrations) => {
@@ -296,7 +291,7 @@ function initFaqAccordion() {
 
         btn.addEventListener('click', () => {
             const isActive = item.classList.contains('active');
-            
+
             // Optionally keep one open at a time
             faqItems.forEach(other => {
                 if (other !== item) other.classList.remove('active');
@@ -574,9 +569,9 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
     if (!streamUrl) return '';
     streamUrl = unpackSnapcdnUrl(streamUrl);
 
-    // If it's a relative path on freevideosave, prepend origin
+    
     if (streamUrl.startsWith('/download-file')) {
-        streamUrl = 'https://freevideosave.com' + streamUrl;
+        streamUrl = 'https:
     }
 
     const currentPostUrl = document.getElementById('videoUrl')?.value?.trim() || '';
@@ -594,7 +589,7 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
         return streamUrl;
     }
 
-    // 3. For FreeVideoSave / googlevideo / VidSSave / SaveNow direct links, only bypass proxy for googlevideo.com
+    
     // (datacenter IPs get 403 on googlevideo). Unwrap Facebook/Instagram/Pinterest/TikTok so they go via proxy-download below.
     if (streamUrl.includes('freevideosave.com/download-file')) {
         try {
@@ -655,7 +650,6 @@ function triggerBrowserFileDownload(downloadUrl, filename, openInBlank = false) 
     }
 }
 
-// Client-Side Dynamic CryptoJS Loader & VidSSave Resolver (Bypasses Datacenter IP Blocks)
 function loadCryptoJS() {
     if (typeof CryptoJS !== 'undefined') return Promise.resolve();
     return new Promise((resolve) => {
@@ -720,7 +714,7 @@ async function resolveVidssaveClient(resourceContent, btnElement) {
             request: resourceContent
         });
 
-        const dlResp = await fetch('https://api.vidssave.com/api/contentsite_api/media/download', {
+        const dlResp = await fetch('https:
             method: 'POST',
             referrerPolicy: 'no-referrer',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -750,7 +744,7 @@ async function resolveVidssaveClient(resourceContent, btnElement) {
                 btnElement.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Converting (${prog}%)...</span>`;
             }
 
-            const queryUrl = 'https://api.vidssave.com/api/contentsite_api/media/download_query?' + new URLSearchParams({
+            const queryUrl = 'https:
                 auth: '20250901majwlqo',
                 domain: 'api-ak.vidssave.com',
                 task_id: taskId,
@@ -1093,7 +1087,7 @@ async function downloadNow() {
             const titleEl = document.getElementById('videoTitle');
             if (titleEl) titleEl.textContent = currentTitle;
 
-            // Render clean Creator / Description block when available (e.g. fdown.net Facebook model)
+            
             if (titleEl && titleEl.parentElement) {
                 let authorEl = document.getElementById('videoAuthorPill');
                 if (!authorEl) {
@@ -1481,8 +1475,8 @@ async function downloadNow() {
 
                         const downloadBtn = rowEl.querySelector('.btn-row-download');
                         const itemPostRef = (typeof currentPostUrl !== 'undefined' ? currentPostUrl : (window.currentPostUrl || urlInput || ''));
-                        const isDirectFreeVideoSave = typeof item.url === 'string' && (item.url.includes('freevideosave.com') || item.url.includes('/download-file') || item.url.includes('googlevideo.com'));
-                        const isYouTubeItem = !isPhoto && !isDirectFreeVideoSave && (
+                        const isDirectStreamLink = typeof item.url === 'string' && (item.url.includes('freevideosave.com') || item.url.includes('/download-file') || item.url.includes('googlevideo.com'));
+                        const isYouTubeItem = !isPhoto && !isDirectStreamLink && (
                             (item && (item.resource_content || (item.token && item.token.length > 30))) ||
                             (typeof item.url === 'string' && (item.url.includes('vidssave.com') || item.url.includes('youtube.com') || item.url.includes('youtu.be') || item.url.startsWith('Z0ve'))) ||
                             ((itemPostRef.includes('youtube') || itemPostRef.includes('youtu.be')) && !(typeof item.url === 'string' && item.url.startsWith('http')))

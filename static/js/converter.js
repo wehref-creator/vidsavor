@@ -1,7 +1,3 @@
-/**
- * VidSavor Universal File Converter Engine
- * 100% Client-Side Privacy-First File Conversion (Images, Video, Audio, PDF, Office, Data, Archives)
- */
 (() => {
     'use strict';
 

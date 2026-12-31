@@ -1,9 +1,8 @@
-/* VidSavor Floating Action Pill */
 #vidsavor-floating-pill {
     position: fixed;
     bottom: 85px;
     right: 24px;
-    z-index: 2147483647; /* Maximum z-index */
+    z-index: 2147483647;
     display: none;
     align-items: center;
     cursor: pointer;
@@ -47,7 +46,6 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-/* Responsive adjustment on narrow mobile webviews */
 @media (max-width: 600px) {
     #vidsavor-floating-pill {
         bottom: 75px;

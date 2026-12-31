@@ -1,10 +1,3 @@
-/**
- * VidSavor Creator Hub - Infinite Media & Sound Engine
- * Powers /sound-effects, /meme-sounds, and /meme-clips
- * Provides true endless infinite scrolling, live server & client search,
- * real audio & video playback, and 1-click downloads with 7-word naming.
- */
-
 (function() {
     'use strict';
 

@@ -1,12 +1,7 @@
-/* ==========================================================================
-   VidSavor.com - Core Stylesheet
-   Google Antigravity Design System & Clean Minimalist UI
-   ========================================================================== */
-
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,ROND@8..144,-10..0,25..150,400..800,0..100&family=Google+Sans+Code:ital@0;1&display=swap');
 
 :root {
-    /* Google Antigravity Clean Theme */
+
     --font-sans: "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-code: "Google Sans Code", monospace;
 
@@ -14,29 +9,28 @@
     --bg-surface: #ffffff;
     --bg-subtle: #f8f9fa;
     --bg-hover: #f1f3f4;
-    
+
     --text-main: #121317;
     --text-muted: #5f6368;
     --text-subtle: #80868b;
-    
+
     --border-main: #dadce0;
     --border-light: #e8eaed;
     --border-subtle: #f1f3f4;
-    
+
     --btn-dark: #121317;
     --btn-dark-hover: #2d3139;
-    
+
     --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.05);
     --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
     --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.08);
     --shadow-dropdown: 0 16px 40px rgba(0, 0, 0, 0.1), 0 3px 10px rgba(0, 0, 0, 0.04);
-    
+
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 24px;
     --radius-pill: 9999px;
 
-    /* Google Brand Palette for subtle accents */
     --google-blue: #4285f4;
     --google-red: #ea4335;
     --google-yellow: #fbbc04;
@@ -62,9 +56,6 @@ html, body {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* ==========================================================================
-   HEADER & GOOGLE ANTIGRAVITY NAVIGATION
-   ========================================================================== */
 header {
     width: 100%;
     padding: 16px 5%;
@@ -137,7 +128,6 @@ header {
     color: var(--text-muted);
 }
 
-/* Antigravity Dropdown Nav */
 .antigravity-nav {
     display: flex;
     align-items: center;
@@ -181,7 +171,6 @@ header {
     transform: rotate(180deg);
 }
 
-/* Antigravity Mega Dropdown Panel with Zero-Gap Bridge */
 .antigravity-mega-menu {
     position: absolute;
     top: 100%;
@@ -200,7 +189,6 @@ header {
     animation: agyDropdownFade 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Invisible bridge so mouse cursor crossing from button to dropdown never triggers mouseleave */
 .antigravity-mega-menu::before {
     content: '';
     position: absolute;
@@ -232,7 +220,6 @@ header {
     display: grid;
 }
 
-/* Mega menu left teaser */
 .agy-teaser-col {
     display: flex;
     flex-direction: column;
@@ -280,7 +267,6 @@ header {
     border-color: var(--btn-dark);
 }
 
-/* Mega menu right list */
 .agy-list-col {
     display: flex;
     flex-direction: column;
@@ -340,7 +326,6 @@ header {
     line-height: 1.3;
 }
 
-/* Header right side matching Google Antigravity */
 .header-actions {
     display: flex;
     align-items: center;
@@ -389,9 +374,6 @@ header {
     padding: 8px;
 }
 
-/* ==========================================================================
-   HERO SECTION & INTERACTIVE MOUSE CANVAS
-   ========================================================================== */
 .hero {
     width: 100%;
     display: flex;
@@ -404,7 +386,6 @@ header {
     box-sizing: border-box;
 }
 
-/* Interactive Antigravity Canvas Overlay */
 .hero-particles-canvas {
     position: absolute;
     top: 0;
@@ -463,9 +444,6 @@ header {
     margin-right: auto;
 }
 
-/* ==========================================================================
-   SEARCH & INPUT ENGINE (GOOGLE ANTIGRAVITY STYLE)
-   ========================================================================== */
 .search-box {
     width: 100%;
     background: #ffffff;
@@ -571,7 +549,6 @@ input#videoUrl::placeholder {
     margin-top: 14px;
 }
 
-/* Multiple platform source quick filters */
 .source-platforms {
     display: flex;
     justify-content: center;
@@ -601,9 +578,6 @@ input#videoUrl::placeholder {
     transform: translateY(-1px);
 }
 
-/* ==========================================================================
-   DYNAMIC TWO-COLUMN RESULT VIEW (AFTER PASTE / FETCH)
-   ========================================================================== */
 #resultBox {
     margin-top: 36px;
     text-align: left;
@@ -632,7 +606,6 @@ input#videoUrl::placeholder {
     box-shadow: var(--shadow-card);
 }
 
-/* Left Column: Download Options */
 .result-col-downloads {
     display: flex;
     flex-direction: column;
@@ -668,14 +641,12 @@ input#videoUrl::placeholder {
     color: var(--text-main);
 }
 
-/* Download option buttons list */
 .download-options-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-/* Clean Download Rows matching SaveFrom + Google Antigravity style */
 .download-item-row {
     display: flex;
     align-items: center;
@@ -927,7 +898,6 @@ input#videoUrl::placeholder {
     border-color: var(--btn-dark);
 }
 
-/* Right Column: Video/Image Preview & Post Details */
 .result-col-preview {
     display: flex;
     flex-direction: column;
@@ -1013,9 +983,6 @@ input#videoUrl::placeholder {
     background: var(--bg-hover);
 }
 
-/* ==========================================================================
-   STEPS TO DOWNLOAD SECTION (CLEAN GOOGLE CARDS)
-   ========================================================================== */
 .steps-section {
     padding: 80px 20px;
     background: var(--bg-subtle);
@@ -1113,9 +1080,6 @@ input#videoUrl::placeholder {
     line-height: 1.55;
 }
 
-/* ==========================================================================
-   FEATURE CARDS SECTION
-   ========================================================================== */
 .advanced-features-section {
     padding: 80px 20px;
     background: #ffffff;
@@ -1176,9 +1140,6 @@ input#videoUrl::placeholder {
     line-height: 1.55;
 }
 
-/* ==========================================================================
-   FAQ SECTION (CLEAN GOOGLE ACCORDION)
-   ========================================================================== */
 .custom-faq-section {
     padding: 80px 20px;
     background: #ffffff;
@@ -1257,9 +1218,6 @@ input#videoUrl::placeholder {
     display: block;
 }
 
-/* ==========================================================================
-   DMCA / LEGAL SECTION
-   ========================================================================== */
 .dmca {
     padding: 60px 20px;
     background: var(--bg-subtle);
@@ -1309,9 +1267,6 @@ input#videoUrl::placeholder {
     background: var(--btn-dark-hover);
 }
 
-/* ==========================================================================
-   GOOGLE ANTIGRAVITY FOOTER ARCHITECTURE & GIANT WORDMARK
-   ========================================================================== */
 footer.footer-antigravity-layout {
     width: 100%;
     background: #ffffff;
@@ -1373,7 +1328,6 @@ footer.footer-antigravity-layout {
     color: var(--text-main);
 }
 
-/* Massive Google Antigravity Style Wordmark */
 .footer-wordmark-container {
     width: 100%;
     max-width: 1300px;
@@ -1396,7 +1350,6 @@ footer.footer-antigravity-layout {
     width: 100%;
 }
 
-/* Footer Bottom Bar */
 .footer-bottom-bar {
     max-width: 1300px;
     margin: 30px auto 0;
@@ -1459,11 +1412,6 @@ footer.footer-antigravity-layout {
     transform: translateY(-2px);
 }
 
-/* ==========================================================================
-   RESPONSIVE DESIGN (MOBILE & TABLET BREAKPOINTS)
-   ========================================================================== */
-
-/* 1. Tablets & Medium Screens (<= 1024px) */
 @media (max-width: 1024px) {
     header {
         padding: 14px 4%;
@@ -1487,7 +1435,6 @@ footer.footer-antigravity-layout {
     }
 }
 
-/* 2. Tablets & Small Tablets (<= 900px) */
 @media (max-width: 900px) {
     .antigravity-mega-menu {
         min-width: 480px;
@@ -1511,7 +1458,6 @@ footer.footer-antigravity-layout {
     }
 }
 
-/* 3. Mobile Devices & Small Tablets (<= 768px) */
 @media (max-width: 768px) {
     header {
         height: 60px !important;
@@ -1539,8 +1485,7 @@ footer.footer-antigravity-layout {
     .antigravity-nav {
         display: none !important;
     }
-    
-    /* Fullscreen/Drawer Mobile Navigation */
+
     .antigravity-nav.mobile-active {
         display: flex !important;
         flex-direction: column !important;
@@ -1585,7 +1530,6 @@ footer.footer-antigravity-layout {
         transform: scale(0.96) !important;
     }
 
-    /* Clean header actions on mobile */
     .antigravity-badge-free {
         display: none !important;
     }
@@ -1593,7 +1537,6 @@ footer.footer-antigravity-layout {
         display: none !important;
     }
 
-    /* Accordion Style Mega Menus on Mobile */
     .antigravity-dropdown-wrapper {
         width: 100% !important;
         position: static !important;
@@ -1732,7 +1675,6 @@ footer.footer-antigravity-layout {
         text-overflow: ellipsis !important;
     }
 
-    /* Hero Section Responsive */
     .hero {
         padding: 28px 16px 20px !important;
     }
@@ -1749,10 +1691,9 @@ footer.footer-antigravity-layout {
         word-break: break-word !important;
     }
 
-    /* Subheading text refined sizing */
     .hero p,
     #mainDesc {
-        font-size: 0.86rem !important; /* ~13.5px */
+        font-size: 0.86rem !important;
         line-height: 1.45 !important;
         color: var(--text-muted) !important;
         margin-bottom: 16px !important;
@@ -1789,7 +1730,6 @@ footer.footer-antigravity-layout {
         margin-bottom: 18px !important;
     }
 
-    /* Search Input Box Mobile */
     .search-box {
         display: grid;
         grid-template-columns: auto 1fr;
@@ -1813,7 +1753,7 @@ footer.footer-antigravity-layout {
     }
 
     .input-box input {
-        font-size: 16px !important; /* Prevents iOS auto-zoom */
+        font-size: 16px !important;
         width: 100%;
     }
 
@@ -1843,7 +1783,6 @@ footer.footer-antigravity-layout {
         gap: 8px;
     }
 
-    /* Source Platform Pills */
     .source-platforms {
         gap: 6px;
         margin-top: 18px;
@@ -1856,7 +1795,6 @@ footer.footer-antigravity-layout {
         border-radius: 9999px;
     }
 
-    /* Results Box on Mobile */
     #resultBox {
         width: 100%;
         max-width: 100%;
@@ -1911,7 +1849,6 @@ footer.footer-antigravity-layout {
         font-size: 13px;
     }
 
-    /* Mobile Download Rows: Clean thumb-friendly layout */
     .download-item-row {
         flex-direction: column !important;
         align-items: stretch !important;
@@ -1985,7 +1922,6 @@ footer.footer-antigravity-layout {
         border-radius: 9999px !important;
     }
 
-    /* Grids & Cards */
     .steps-section,
     .advanced-features-section,
     .rich-seo-section,
@@ -2022,7 +1958,6 @@ footer.footer-antigravity-layout {
         border-radius: 18px !important;
     }
 
-    /* Tables */
     .spec-table-wrap {
         margin: 20px 0 !important;
         border-radius: 14px !important;
@@ -2039,7 +1974,6 @@ footer.footer-antigravity-layout {
         font-size: 13px !important;
     }
 
-    /* FAQ Accordion */
     .faq-container {
         padding: 0 !important;
         width: 100% !important;
@@ -2056,7 +1990,6 @@ footer.footer-antigravity-layout {
         line-height: 1.55 !important;
     }
 
-    /* Footer Responsive */
     .footer {
         padding: 44px 16px 24px !important;
     }
@@ -2086,7 +2019,6 @@ footer.footer-antigravity-layout {
     }
 }
 
-/* 4. Small Mobile Phones (<= 480px) */
 @media (max-width: 480px) {
     header {
         height: 60px !important;
@@ -2116,7 +2048,7 @@ footer.footer-antigravity-layout {
 
     .hero p,
     #mainDesc {
-        font-size: 0.82rem !important; /* ~13px */
+        font-size: 0.82rem !important;
         line-height: 1.4 !important;
         margin-bottom: 14px !important;
         max-width: 96% !important;
@@ -2173,10 +2105,6 @@ footer.footer-antigravity-layout {
     }
 }
 
-
-/* ==========================================================================
-   RICH CONTENT & SPECIFICATION TABLES (FOR HIGH-RANKING SEO, GEO & AEO)
-   ========================================================================== */
 .rich-seo-section {
     padding: 80px 20px;
     background: #ffffff;
@@ -2264,7 +2192,6 @@ footer.footer-antigravity-layout {
     color: var(--text-main);
 }
 
-/* Specification Comparison Table */
 .spec-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -2330,7 +2257,6 @@ footer.footer-antigravity-layout {
     color: #137333;
 }
 
-/* Device Walkthrough Cards */
 .device-guides-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -2384,7 +2310,6 @@ footer.footer-antigravity-layout {
     margin-bottom: 8px;
 }
 
-/* Blog Cards Grid */
 .blog-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -2466,11 +2391,6 @@ footer.footer-antigravity-layout {
     text-decoration: underline;
 }
 
-/* ==========================================================================
-   ENRICHED PAGE SECTIONS (INSPIRED BY SNAPYT & YOUTUBETOOLKIT)
-   ========================================================================== */
-
-/* 1. At a Glance Highlight Cards */
 .glance-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -2537,7 +2457,6 @@ footer.footer-antigravity-layout {
     margin: 0;
 }
 
-/* 2. Full Platform Suite Gateway Cards */
 .suite-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
@@ -2616,7 +2535,6 @@ footer.footer-antigravity-layout {
     transform: translateX(4px);
 }
 
-/* 3. Side-by-Side Comparison: Supported vs Limitations */
 .split-comparison-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -2706,7 +2624,6 @@ footer.footer-antigravity-layout {
     color: #ea8600;
 }
 
-/* 4. Troubleshooting & Pro Tips Cards */
 .troubleshoot-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -2757,7 +2674,6 @@ footer.footer-antigravity-layout {
     margin: 0;
 }
 
-/* 5. Creator & User Applications (Use Cases) */
 .usecases-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -2807,7 +2723,6 @@ footer.footer-antigravity-layout {
     margin: 0;
 }
 
-/* 6. Social Proof / User Reviews (Inspired by YouTube Toolkit) */
 .reviews-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -2887,10 +2802,6 @@ footer.footer-antigravity-layout {
     color: var(--text-muted);
 }
 
-/* ==========================================================================
-   DOWNLOAD HUB STYLES (Inspired by antigravity.google/download)
-   ========================================================================== */
-
 .download-hero {
     position: relative;
     padding: 140px 24px 70px;
@@ -2943,7 +2854,6 @@ footer.footer-antigravity-layout {
     transform: translateY(-1px);
 }
 
-/* 4 Core Surfaces Grid */
 .download-surfaces-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -3114,7 +3024,6 @@ footer.footer-antigravity-layout {
     justify-content: space-between;
 }
 
-/* Feature Comparison Table */
 .compare-table-wrapper {
     overflow-x: auto;
     background: #ffffff;
@@ -3163,7 +3072,6 @@ footer.footer-antigravity-layout {
     color: #9ca3af;
 }
 
-/* Installation Guide Tabs */
 .download-tabs-nav {
     display: flex;
     justify-content: center;
@@ -3257,7 +3165,6 @@ footer.footer-antigravity-layout {
     line-height: 1.55;
 }
 
-/* Integrity & Security Box */
 .integrity-box {
     background: #0f172a;
     color: #e2e8f0;
@@ -3331,11 +3238,6 @@ footer.footer-antigravity-layout {
     white-space: nowrap;
 }
 
-/* ==========================================================================
-   GOOGLE ANTIGRAVITY EXACT DOWNLOAD HUB & LANGUAGE SELECTOR
-   ========================================================================== */
-
-/* 1. Header Language Dropdown */
 .lang-selector-wrapper {
     position: relative;
     display: inline-block;
@@ -3443,7 +3345,6 @@ footer.footer-antigravity-layout {
     color: #1d4ed8;
 }
 
-/* 2. Google Antigravity Download Page Container */
 .agy-download-wrapper {
     max-width: 980px;
     margin: 0 auto;
@@ -3506,7 +3407,6 @@ footer.footer-antigravity-layout {
     background: #f9fafb;
 }
 
-/* 3. Horizontal OS Selector Pills */
 .agy-os-bar {
     display: flex;
     align-items: center;
@@ -3552,7 +3452,6 @@ footer.footer-antigravity-layout {
     color: #ffffff;
 }
 
-/* 4. Antigravity Download Sections */
 .agy-section-row {
     margin-bottom: 36px;
 }
@@ -3659,10 +3558,6 @@ footer.footer-antigravity-layout {
     margin: 36px 0;
 }
 
-
-/* ==========================================================================
-   GOOGLE TRANSLATE SEAMLESS INTEGRATION & TOP-BAR SUPPRESSION
-   ========================================================================== */
 .goog-te-banner-frame.skiptranslate,
 iframe.goog-te-banner-frame,
 #goog-gt-tt,
@@ -3692,7 +3587,6 @@ font[style] {
     box-shadow: none !important;
 }
 
-/* Ensure language dropdown is always above canvas and hero layers */
 .lang-selector-wrapper {
     position: relative;
     z-index: 9999;
@@ -3702,10 +3596,6 @@ font[style] {
     z-index: 10000;
 }
 
-
-/* ==========================================================================
-   MOBILE HAMBURGER DOWNLOAD BUTTON
-   ========================================================================== */
 .mobile-nav-download-item {
     display: none;
     width: 100%;
