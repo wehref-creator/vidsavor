@@ -291,7 +291,7 @@ function initFaqAccordion() {
 
         btn.addEventListener('click', () => {
             const isActive = item.classList.contains('active');
-
+            
             // Optionally keep one open at a time
             faqItems.forEach(other => {
                 if (other !== item) other.classList.remove('active');
@@ -569,9 +569,8 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
     if (!streamUrl) return '';
     streamUrl = unpackSnapcdnUrl(streamUrl);
 
-    
     if (streamUrl.startsWith('/download-file')) {
-        streamUrl = 'https:
+        streamUrl = 'https://freevideosave.com' + streamUrl;
     }
 
     const currentPostUrl = document.getElementById('videoUrl')?.value?.trim() || '';
@@ -589,7 +588,6 @@ function resolveDownloadUrl(streamUrl, filename, item = null) {
         return streamUrl;
     }
 
-    
     // (datacenter IPs get 403 on googlevideo). Unwrap Facebook/Instagram/Pinterest/TikTok so they go via proxy-download below.
     if (streamUrl.includes('freevideosave.com/download-file')) {
         try {
@@ -714,7 +712,7 @@ async function resolveVidssaveClient(resourceContent, btnElement) {
             request: resourceContent
         });
 
-        const dlResp = await fetch('https:
+        const dlResp = await fetch('https://api.vidssave.com/api/contentsite_api/media/download', {
             method: 'POST',
             referrerPolicy: 'no-referrer',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -744,7 +742,7 @@ async function resolveVidssaveClient(resourceContent, btnElement) {
                 btnElement.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Converting (${prog}%)...</span>`;
             }
 
-            const queryUrl = 'https:
+            const queryUrl = 'https://api.vidssave.com/api/contentsite_api/media/download_query?' + new URLSearchParams({
                 auth: '20250901majwlqo',
                 domain: 'api-ak.vidssave.com',
                 task_id: taskId,
@@ -1087,7 +1085,6 @@ async function downloadNow() {
             const titleEl = document.getElementById('videoTitle');
             if (titleEl) titleEl.textContent = currentTitle;
 
-            
             if (titleEl && titleEl.parentElement) {
                 let authorEl = document.getElementById('videoAuthorPill');
                 if (!authorEl) {
