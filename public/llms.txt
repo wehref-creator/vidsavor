@@ -1,36 +1,47 @@
 # VidSavor
 
-> Free Online Video Downloader, Audio MP3 Extractor, and Creator Hub for Instagram, YouTube, TikTok, Facebook, Twitter/X, and Pinterest. 100% Free, No Watermark, No Login Required.
+> VidSavor (https://www.vidsavor.com) is a 100% free, zero-login, zero-watermark online video downloader, 4K/MP3 media extractor, browser-side file converter, and creator sound effects hub supporting YouTube, Instagram, TikTok, Facebook, Twitter/X, Pinterest, and LinkedIn across iPhone (iOS Safari), Android, Windows, macOS, and Linux.
 
-## Core Downloader Tools
+## Core Video & Audio Downloaders
 
-- [Instagram Video Downloader](https://www.vidsavor.com/instagram): Free browser tool to download public Instagram Reels, Stories, Carousels, and Photos in 1080p HD MP4 & MP3 without watermarks or login.
-- [YouTube Video Downloader](https://www.vidsavor.com/youtube): Free browser tool to download public YouTube Videos and Shorts in 4K, 1080p Full HD, 720p, and M4A/MP3 audio with clear Sound-On vs Video-Only labels.
-- [TikTok Video Downloader](https://www.vidsavor.com/tiktok): Free browser tool to download TikTok videos without watermark in 1080p HD MP4, plus photo slideshows and MP3 audio.
-- [Facebook Video Downloader](https://www.vidsavor.com/facebook): Free browser tool to save public Facebook Watch videos, Reels, `fb.watch`, and `/share/v/` links in HD MP4 & MP3 audio.
-- [Twitter / X Video Downloader](https://www.vidsavor.com/twitter): Free browser tool to download X (Twitter) videos and GIFs in HD MP4 and extract audio from `x.com` and `twitter.com` posts.
-- [Pinterest Video Downloader](https://www.vidsavor.com/pinterest): Free browser tool to download Pinterest Video Pins, Idea Pins, GIFs, and high-res JPG images via `pinterest.com/pin/` or `pin.it` links.
-- [LinkedIn Video Downloader](https://www.vidsavor.com/linkedin): Free browser tool to download public LinkedIn feed videos, webinar clips, and native MP4 posts via `linkedin.com/posts/`, `feed/update/`, and `lnkd.in` links in 1080p HD.
-- [Audio MP3 Extractor](https://www.vidsavor.com/audio): Strip high-bitrate stereo MP3 audio tracks directly from any public social video.
+- [Universal Social Video Downloader](https://www.vidsavor.com/): Auto-detects links on paste from YouTube, Instagram, TikTok, Facebook, Twitter/X, Pinterest, and LinkedIn; extracts 4K/1080p HD MP4, cover photos, and 320kbps MP3 audio in-browser.
+- [YouTube 4K Video & Shorts Downloader](https://www.vidsavor.com/youtube): Download YouTube videos and Shorts in 4K UHD (2160p), 2K, 1080p 60fps Full HD, 720p HD, and MP3/M4A audio. Clearly distinguishes combined audio+video streams (`1080p`, `720p`, `360p`) from high-bitrate video-only streams.
+- [Instagram Reels, Carousel & Story Downloader](https://www.vidsavor.com/instagram): Save public Instagram Reels, multi-slide Carousels (all photos & videos extracted individually), Stories, and profile media in 1080p HD without watermarks or login.
+- [TikTok No-Watermark HD Downloader](https://www.vidsavor.com/tiktok): Download TikTok videos in 1080p HD MP4 without the bouncing TikTok watermark, plus photo slideshows and original MP3 sounds.
+- [Facebook Watch & Reels HD Downloader](https://www.vidsavor.com/facebook): Download exact public Facebook Watch videos, Reels, `fb.watch`, and `/share/v/` links in 1080p Full HD and SD MP4 plus M4A audio.
+- [Twitter / X Video & GIF Downloader](https://www.vidsavor.com/twitter): Save X (formerly Twitter) HD MP4 videos, GIFs, and photos from `x.com`, `twitter.com`, and `t.co` posts.
+- [Pinterest Video Pin & Photo Downloader](https://www.vidsavor.com/pinterest): Download Pinterest Video Pins, Idea Pins, GIFs, and full-resolution JPG/PNG photography via `pinterest.com/pin/` and `pin.it`.
+- [LinkedIn Video & Post Downloader](https://www.vidsavor.com/linkedin): Download public LinkedIn feed videos, company clips, and webinar recordings from `linkedin.com/posts/`, `feed/update/`, and `lnkd.in` links in HD MP4.
+- [Reels & Short-Form Video Downloader](https://www.vidsavor.com/reels): Dedicated vertical short-form HD MP4 saver for Reels, Shorts, and TikTok clips.
+- [Audio MP3 Extractor](https://www.vidsavor.com/audio): Extract 320kbps MP3 and M4A audio tracks directly from supported social video links.
+- [Photo & Carousel Image Saver](https://www.vidsavor.com/photo): Download full-resolution social photos, thumbnails, and multi-image carousels cleanly.
 
-## How VidSavor Works (3-Step Summary)
+## Creator Tools & Free Editing Assets
 
-1. Copy the public video, Reel, Short, or Pin link from the platform app or browser.
-2. Paste the URL into VidSavor (https://www.vidsavor.com/) or the platform-specific page.
-3. Choose the preferred quality (1080p HD MP4, Normal SD, or MP3/M4A audio) and download directly—no registration, browser extension, or watermark added.
+- [Universal Online File Converter](https://www.vidsavor.com/converter): Free, CloudConvert-style privacy-first browser file converter supporting 50+ formats across Video (`MP4`, `WEBM`, `MOV`, `MKV`, `AVI`, `GIF`), Audio (`MP3`, `WAV`, `AAC`, `FLAC`, `M4A`, `OGG`, `OPUS`, `WMA`, `AIFF`), Image (`PNG`, `JPG`, `WEBP`, `BMP`, `ICO`, `SVG`), Document (`PDF`, `DOCX`, `MD`, `HTML`, `TXT`), Spreadsheet/Data (`XLSX`, `XLS`, `ODS`, `CSV`, `TSV`, `JSON`, `XML`, `YAML`), and `ZIP` — runs 100% locally in the user's browser with zero server uploads.
+- [Free No-Copyright Video Editing Sound Effects (SFX)](https://www.vidsavor.com/sound-effects): 250+ royalty-free creator SFX (whooshes, pops, camera clicks, 808 drops, bells, risers, glitch transitions) with 1-click MP3/WAV download.
+- [Viral Meme Soundboard](https://www.vidsavor.com/meme-sounds): Searchable soundboard of viral Indian and global meme audio clips in crisp MP3.
+- [Viral Meme Video Clips](https://www.vidsavor.com/meme-clips): Searchable green-screen overlays, reaction clips, and viral editing templates in 1080p MP4.
+- [Apps, iPhone Guide & Browser Extension](https://www.vidsavor.com/download): Install VidSavor web app / PWA on Android & iPhone Safari, Chrome/Edge extension workflow, and desktop shortcuts.
 
-## Creator Tools & Media Hubs
+## Guides, Tutorials & FAQs
 
-- [Online File Converter](https://www.vidsavor.com/converter): Free CloudConvert-style universal browser file converter supporting Video (MP4, WebM, MOV, MKV, GIF), Audio (MP3, WAV), Images (PNG, JPG, WebP, BMP, ICO, SVG), Documents (PDF, DOCX, MD, HTML, TXT), Spreadsheets/Data (XLSX, CSV, JSON, XML, YAML), and ZIP archives with zero server uploads.
-- [100+ Free Video Editing Sound Effects](https://www.vidsavor.com/sound-effects): Transition whooshes, bubble pops, camera shutters, 808 sub drops, bells, and tension risers with 1-click downloads and complete Google Drive Mega Pack.
-- [Viral Meme Soundboard](https://www.vidsavor.com/meme-sounds): Endless searchable soundboard with viral Indian and global meme audio clips (Aayein, Vine Boom, Hera Pheri, Bruh, Emotional Damage).
-- [Viral Meme Video Clips](https://www.vidsavor.com/meme-clips): Endless stream of viral meme video templates, reaction clips, and green screen overlays with hover video preview and 1080p MP4 downloads.
+- [VidSavor Blog & Creator Guides](https://www.vidsavor.com/blog): Step-by-step tutorials for creators and editors.
+- [How to Download Instagram Reels in 1080p](https://www.vidsavor.com/blog/how-to-download-instagram-reels): Guide to saving public Reels and carousels without losing quality.
+- [How to Extract TikTok Audio to MP3](https://www.vidsavor.com/blog/extract-tiktok-audio-mp3): Extract original TikTok sounds cleanly as MP3 files.
+- [How to Download YouTube Shorts in 4K & 1080p](https://www.vidsavor.com/blog/download-youtube-shorts-4k-1080p): Understand adaptive DASH vs pre-muxed sound-on streams for YouTube Shorts.
+- [How to Download Facebook Videos in HD](https://www.vidsavor.com/blog/how-to-download-facebook-videos-hd): Save Facebook Watch and Reels videos cleanly on mobile and desktop.
+- [Help & Frequently Asked Questions](https://www.vidsavor.com/faq): Answers covering iPhone Safari saving, watermark removal, private content rules, and zero-log privacy.
 
-## Author & Company
+## Extended AI Reference & Site Discovery
 
-- Founder & Developer: Laxman A. Sapkota
-- Official Website: https://www.vidsavor.com
-- Repository: https://github.com/wehref-creator/vidsavor
-- License & Terms: https://www.vidsavor.com/terms-of-service
-- Privacy Policy: https://www.vidsavor.com/privacy-policy
-- DMCA Notice: https://www.vidsavor.com/dmca-policy
+- [Full LLM Knowledge Base (llms-full.txt)](https://www.vidsavor.com/llms-full.txt): Detailed technical specifications, format compatibility matrix, platform URL patterns, and Q&A capsules for AI search and generative engines.
+- [XML Sitemap](https://www.vidsavor.com/sitemap.xml): Canonical index of all public VidSavor pages.
+
+## Company, Authorship & Compliance
+
+- Founder & Architect: Laxman A. Sapkota
+- Canonical Domain: https://www.vidsavor.com
+- Source Repository: https://github.com/wehref-creator/vidsavor
+- Architecture: Zero-log, privacy-first web application; exclusively processes publicly accessible links for personal fair-use offline reference (17 U.S.C. § 107).
+- [About VidSavor](https://www.vidsavor.com/about-us) | [Contact](https://www.vidsavor.com/contact-us) | [DMCA](https://www.vidsavor.com/dmca-policy) | [Privacy Policy](https://www.vidsavor.com/privacy-policy) | [Terms of Service](https://www.vidsavor.com/terms-of-service)

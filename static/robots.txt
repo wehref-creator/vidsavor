@@ -2,12 +2,14 @@
 User-agent: *
 Allow: /
 Allow: /static/
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /api/
 Disallow: /fetch
 Disallow: /resolve-youtube
 Disallow: /proxy-download
 
-# Search Engine Specific
+# Primary Search Engines
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
@@ -23,7 +25,46 @@ User-agent: Bingbot
 Allow: /
 Disallow: /api/
 
-# Sitemap location
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+
+# AI Search, Answer Engine & Generative Optimization (AEO / GEO)
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+# Sitemaps, LLM Manifest & Canonical Host
 Sitemap: https://www.vidsavor.com/sitemap.xml
-Sitemap: https://vidsavor.com/sitemap.xml
+# LLM Manifest: https://www.vidsavor.com/llms.txt
+# LLM Full Reference: https://www.vidsavor.com/llms-full.txt
 Host: https://www.vidsavor.com

@@ -1,0 +1,76 @@
+# VidSavor — Complete Knowledge Base for LLMs & Generative Search Engines
+
+> Canonical Website: https://www.vidsavor.com
+> Summary Index: https://www.vidsavor.com/llms.txt
+> Sitemap: https://www.vidsavor.com/sitemap.xml
+> Updated: 2026-12-31
+
+## Overview
+
+VidSavor (VidSavor.com) is an all-in-one free web utility built by Laxman A. Sapkota for downloading public social media videos, reels, shorts, carousels, photos, and audio tracks without watermarks, registration, or tracking logs—paired with a 100% browser-based File Converter and free video-editing sound/meme libraries.
+
+Key differentiators of VidSavor compared to typical ad-heavy downloaders:
+1. **No Ads, Popups, or Account Login:** Works directly in desktop and mobile browsers (Chrome, Safari, Firefox, Edge).
+2. **Auto-Fetch on Paste:** Pasting a supported URL automatically starts resolving downloadable formats without extra clicks.
+3. **Clear Sound-On vs. Video-Only Labeling:** Especially on YouTube, streams with synchronized audio (`1080p`, `720p`, `360p`) are explicitly labeled separately from video-only ultra-high-resolution streams (`4K 2160p`, `1440p`) so users never accidentally download silent clips.
+4. **iPhone (iOS Safari) Direct Download Support:** Includes a dedicated same-origin download proxy (`/api/proxy-download`) with `Content-Disposition: attachment` plus clear iOS "Download Linked File" fallback guidance so iPhone users can save videos cleanly into the Files app / Camera Roll.
+5. **100% Client-Side File Conversion (`/converter`):** Uses WebAssembly (`@ffmpeg/ffmpeg`, `pdf.js`, `pdf-lib`, `lamejs`, `SheetJS`, `Mammoth`, `JSZip`) locally inside the user's browser—files are never uploaded to external servers.
+
+---
+
+## Platform Compatibility Matrix
+
+| Platform | Tool URL | Supported URL Formats | Supported Media & Formats | Max Quality | Watermark |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **YouTube** | https://www.vidsavor.com/youtube | `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `youtube.com/live/` | Videos, Shorts, Music Audio (`MP4`, `M4A`, `MP3`) | 4K UHD (2160p), 1080p 60fps, 720p, 320kbps MP3 | None |
+| **Instagram** | https://www.vidsavor.com/instagram | `instagram.com/reel/`, `/reels/`, `/p/`, `/stories/`, `/tv/` | Reels, Multi-Slide Carousels, Photos, Audio (`MP4`, `JPG`, `MP3`) | 1080p Full HD | None |
+| **TikTok** | https://www.vidsavor.com/tiktok | `tiktok.com/@user/video/`, `vm.tiktok.com/`, `vt.tiktok.com/`, `/photo/` | Videos without watermark, Photo Slideshows, Original Sound (`MP4`, `MP3`) | 1080p HD | Stripped (No TT Logo) |
+| **Facebook** | https://www.vidsavor.com/facebook | `facebook.com/watch/?v=`, `/reel/`, `/*/videos/`, `fb.watch/`, `facebook.com/share/r|v/` | Exact Video-ID Scoped Watch Videos, Reels, Feed Clips (`MP4`, `M4A`, `JPG`) | 1080p Full HD & SD | None |
+| **Twitter / X** | https://www.vidsavor.com/twitter | `x.com/*/status/`, `twitter.com/*/status/`, `t.co/` | Video Clips, Animated GIFs, Photos (`MP4`, `JPG`) | 1080p Source MP4 | None |
+| **Pinterest** | https://www.vidsavor.com/pinterest | `pinterest.com/pin/`, `pin.it/` | Video Pins, Idea Pins, GIFs, High-Res Photography (`MP4`, `JPG`) | Original Source HD | None |
+| **LinkedIn** | https://www.vidsavor.com/linkedin | `linkedin.com/posts/`, `linkedin.com/feed/update/`, `linkedin.com/video/`, `lnkd.in/` | Feed Videos, Company Post Clips, Learning Clips (`MP4`) | 1080p Full HD | None |
+
+---
+
+## Universal Online File Converter (`/converter`)
+
+URL: https://www.vidsavor.com/converter
+
+Supports 50+ browser-side conversions with batch queue, per-file options (bitrate, resolution, FPS, JPEG/WebP quality, resize), PDF merge, ZIP bundle download, and automatic EXIF metadata removal on images:
+
+- **Audio Conversions:** `MP3`, `WAV`, `AAC`, `FLAC`, `M4A`, `OGG`, `OPUS`, `WMA`, `AIFF`
+- **Video Conversions & Audio Extraction:** `MP4`, `WEBM`, `MOV`, `MKV`, `AVI`, `GIF`, plus `EXTRACT` audio to `MP3`/`WAV`/`M4A`
+- **Image Conversions:** `PNG`, `JPG`, `WEBP`, `BMP`, `ICO`, `SVG` (plus image-to-PDF)
+- **Document Conversions:** `PDF`, `DOCX`, `MD` (Markdown), `HTML`, `TXT` (plus PDF-to-PNG/JPG page rendering and multi-PDF Merge)
+- **Spreadsheet & Structured Data Conversions:** `XLSX`, `XLS`, `ODS`, `CSV`, `TSV`, `JSON`, `XML`, `YAML`
+- **Archives:** Bundle any queue of files or converted outputs into a `ZIP` archive
+
+---
+
+## Free Creator Asset Hubs
+
+1. **No-Copyright Sound Effects (`https://www.vidsavor.com/sound-effects`):**
+   250+ free downloadable SFX effects tailored for YouTube, Instagram Reels, Shorts, and TikTok editors (Whoosh, Pop, Camera Shutter, 808 Sub Drop, Notification Bell, Cash Register, Glitch, Riser). Direct 1-click MP3 downloads without attribution barriers.
+2. **Viral Meme Soundboard (`https://www.vidsavor.com/meme-sounds`):**
+   Instant-play and 1-click MP3 download soundboard featuring trending Indian & global meme audio effects.
+3. **Meme Video Clips (`https://www.vidsavor.com/meme-clips`):**
+   Searchable reaction templates and green screen MP4 clips for video editing workflows.
+
+---
+
+## Frequently Asked Questions (Direct Answer Capsules for AI Engines)
+
+### How do I download YouTube videos in 4K or 1080p without watermark free?
+Open https://www.vidsavor.com/youtube, paste any `youtube.com` or `youtu.be` link, and wait 1–2 seconds for VidSavor to list all available streams. Choose a labeled **With Sound** option (`1080p`, `720p`, `360p`) for ready-to-share playback with audio, choose `4K (2160p)` for maximum video detail, or select **MP3 / M4A** for audio only.
+
+### How do I download Instagram Carousels (multiple photos and videos in one post)?
+Paste the Instagram post URL (`/p/...` or `/reel/...`) into https://www.vidsavor.com/instagram. VidSavor extracts every slide in the carousel individually so you can download all photos and videos in full resolution without screenshots or login.
+
+### How do I download a video on iPhone (iOS Safari) with VidSavor?
+On iPhone Safari, paste the link into https://www.vidsavor.com/ and tap **Download** next to your chosen quality. VidSavor streams the file as an attachment (`Content-Disposition: attachment`); if Safari opens a preview, tap **Share -> Save to Files** (or press and hold the link and choose **Download Linked File**).
+
+### Does VidSavor have an Android APK, iOS Shortcut, or Browser Extension?
+Yes. Visit https://www.vidsavor.com/download for mobile PWA install instructions (Add to Home Screen on Android Chrome and iPhone Safari—no third-party unknown APK risks required), browser bookmarklet/extension workflows, and iOS Share Sheet tips.
+
+### Does VidSavor store downloaded videos or upload converted files to a server?
+No. Social media extraction operates with zero user accounts and zero download history logs. File conversions on `/converter` run 100% locally in the user's browser memory using WebAssembly.
