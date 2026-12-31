@@ -1,140 +1,43 @@
-# 🌟 VidSavor.com - Fast & HD Online Video Downloader
+# VidSavor — Official Free Online Video Downloader & File Converter
 
-VidSavor is an ultra-fast, multi-platform media extraction web application inspired by **FreeVideoSave.com** with enhanced modern design, glassmorphic UI, responsive layouts, and robust backend streaming pipelines.
+**Official Live Website:** [https://www.vidsavor.com/](https://www.vidsavor.com/)
 
----
-
-## ⚡ Features & Parity Highlights
-
-- **Complete Visual & Functional Parity**: Exact layout matching FreeVideoSave.com including Hero badge, dynamic title, search box with link icon, quick paste button, source platform pills, preview player, how-to 3-step guide, 6-card technology section, digital knowledge base, 12 interactive FAQs, DMCA compliance, rich SEO footer, and brand dark banner.
-- **Enhanced Design Layout**:
-  - Glassmorphic accents and vibrant gradient brand theme (`#ff4db8` to `#7c3aed`).
-  - Clear URL button (`X`) for quick resetting.
-  - Category Filter Tabs (`All Files`, `Videos`, `Audio MP3`, `Photos`).
-  - Animated loading spinner with real-time fetch feedback.
-  - High-res embedded player (`<video>` & `<audio>`) preview.
-  - Multi-item sequential "Download All Files" batch action.
-- **Multi-Platform Support**:
-  - **Instagram**: Reels, Stories, Posts, and multi-slide Carousel galleries.
-  - **YouTube**: Videos, Shorts, 4K/1080p/720p MP4, and M4A/MP3 sound extraction.
-  - **TikTok**: HD watermark-free video streams and audio tracks.
-  - **Facebook**: Public HD/SD MP4 videos and Reels.
-  - **Twitter / X**: Video tweets and GIFs.
-  - **Pinterest**: Pins, videos, and full-resolution images.
-  - **Universal**: Supports 1000+ sites powered by tuned yt-dlp pipelines.
-- **Direct Attachment Streaming Proxy (`/api/proxy-download`)**:
-  - Bypasses cross-origin CORS limitations and anti-hotlinking protections.
-  - Forces clean direct disk downloads to the user's `Downloads` folder with custom filenames.
-- **PWA & Mobile-First**:
-  - Fully responsive on iOS Safari, Android Chrome, and desktop browsers.
-  - Includes `manifest.json` and `sw.js` (Service Worker) for installability.
-  - Native Google install prompt caching and deferred trigger.
+**VidSavor** (`www.vidsavor.com`) is a fast, 100% free, zero-login, zero-watermark web platform for downloading 4K & 1080p HD videos, Reels, Shorts, Carousels, Photos, and 320kbps MP3 audio across major social platforms, plus client-side browser file conversion and royalty-free creator sound effects.
 
 ---
 
-## 📂 Project Structure
+## Official VidSavor Tools (`vidsavor.com`)
 
-```text
-vidsavor/
-├── app/
-│   ├── __init__.py
-│   ├── main.py                # FastAPI server (API routes & static mounts)
-│   └── extractor.py           # Multi-engine media extractor & fallbacks
-├── static/
-│   ├── css/
-│   │   └── style.css          # Core VidSavor stylesheet
-│   ├── js/
-│   │   └── app.js             # Client engine (fetch, download, batch, PWA)
-│   ├── assets/
-│   │   ├── logo.svg           # High-resolution vector logo
-│   │   └── favicon.svg        # Vector favicon
-│   ├── index.html             # Homepage (All-in-one downloader)
-│   ├── reels.html             # Dedicated Video & Reels mode
-│   ├── audio.html             # Dedicated MP3 Audio extractor
-│   ├── photo.html             # Dedicated Photo & Carousel saver
-│   ├── contact-us.html        # Interactive Contact Us page
-│   ├── privacy-policy.html    # Privacy Policy page
-│   ├── terms-of-service.html  # Terms of Service page
-│   ├── dmca-policy.html       # DMCA Copyright Compliance page
-│   ├── about-us.html          # About Platform page
-│   ├── blog.html              # Blog & Knowledge center
-│   ├── manifest.json          # PWA Manifest
-│   ├── sw.js                  # PWA Service Worker
-│   └── robots.txt             # Search engine crawler directives
-├── requirements.txt           # Python dependencies
-├── run.py                     # Server launch script
-└── README.md                  # Documentation
-```
+- **All-in-One Downloader:** [https://www.vidsavor.com/](https://www.vidsavor.com/)
+- **YouTube 4K & Shorts Downloader:** [https://www.vidsavor.com/youtube](https://www.vidsavor.com/youtube)
+- **Instagram Reels & Carousel Downloader:** [https://www.vidsavor.com/instagram](https://www.vidsavor.com/instagram)
+- **TikTok No-Watermark HD Downloader:** [https://www.vidsavor.com/tiktok](https://www.vidsavor.com/tiktok)
+- **Facebook Watch & Reels HD Downloader:** [https://www.vidsavor.com/facebook](https://www.vidsavor.com/facebook)
+- **Twitter / X Video & GIF Downloader:** [https://www.vidsavor.com/twitter](https://www.vidsavor.com/twitter)
+- **Pinterest Video Pin & Image Downloader:** [https://www.vidsavor.com/pinterest](https://www.vidsavor.com/pinterest)
+- **LinkedIn Video & Post Downloader:** [https://www.vidsavor.com/linkedin](https://www.vidsavor.com/linkedin)
+- **Universal Online File Converter (50+ Formats):** [https://www.vidsavor.com/converter](https://www.vidsavor.com/converter)
+- **Free No-Copyright Sound Effects (SFX):** [https://www.vidsavor.com/sound-effects](https://www.vidsavor.com/sound-effects)
+- **Apps, Android PWA & iOS Safari Guide:** [https://www.vidsavor.com/download](https://www.vidsavor.com/download)
+- **LLM Knowledge Manifests:** [`llms.txt`](https://www.vidsavor.com/llms.txt) | [`llms-full.txt`](https://www.vidsavor.com/llms-full.txt)
 
 ---
 
-## 🚀 Quick Start Guide
+## Highlights & Architecture
 
-### 1. Requirements
-- Python 3.10+ (or `uv`)
-- Modern web browser
+- **100% Free & No Login:** Direct browser extraction with zero watermarks, no intrusive popups, and zero user tracking logs.
+- **Same-Origin Attachment Proxy (`/api/proxy-download`):** Streams clean downloads directly on iOS Safari, Android Chrome, and desktop browsers with proper filenames.
+- **Client-Side File Converter (`/converter`):** Runs locally in the browser using WebAssembly (Video, Audio, Images, PDF, DOCX, Spreadsheets, Data, ZIP) with zero server uploads.
+- **PWA & Mobile-First:** Includes `manifest.json` and `sw.js` Service Worker for home-screen installation on Android and iOS.
 
-### 2. Run with Virtual Environment
+---
+
+## Quick Start (Local Development)
+
 ```bash
-# Navigate to project
-cd C:\Users\B1\.gemini\antigravity\scratch\vidsavor
-
-# Activate virtual environment
-.venv\Scripts\activate
-
-# Launch the server
+cd vidsavor
+.venv\Scripts\activate  # or source .venv/bin/activate on Linux/macOS
 python run.py
 ```
 
-Open your browser at: **`http://localhost:8000`**
-
----
-
-## 🌐 API Contract (`POST /fetch`)
-
-### Request
-```json
-POST /fetch
-Content-Type: application/json
-
-{
-  "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-}
-```
-
-### Response
-```json
-{
-  "status": "success",
-  "title": "Rick Astley - Never Gonna Give You Up (Official Video)",
-  "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-  "type": "video",
-  "download": "https://...",
-  "author": "Rick Astley",
-  "duration": "03:33",
-  "platform": "youtube",
-  "results": [
-    {
-      "url": "https://...",
-      "type": "video",
-      "quality": "1080p Full HD",
-      "format": "mp4",
-      "size": "45.2 MB",
-      "thumbnail": "https://..."
-    },
-    {
-      "url": "https://...",
-      "type": "audio",
-      "quality": "320kbps High Audio",
-      "format": "mp3",
-      "size": "8.4 MB",
-      "thumbnail": "https://..."
-    }
-  ]
-}
-```
-
----
-
-## 🛡️ DMCA & Copyright Compliance
-VidSavor operates in full compliance with **17 U.S.C. § 512** (DMCA). The platform does not host, broadcast, or store copyrighted files. All extraction is executed transiently from publicly accessible URLs.
+Open `http://localhost:8000` in your browser.

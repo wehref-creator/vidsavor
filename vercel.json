@@ -159,6 +159,10 @@
       "destination": "/public/llms-full.txt"
     },
     {
+      "source": "/9e4c7a1f2b8d40e6a3c5f18b7d2e49a0.txt",
+      "destination": "/public/9e4c7a1f2b8d40e6a3c5f18b7d2e49a0.txt"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/public/robots.txt"
     },
