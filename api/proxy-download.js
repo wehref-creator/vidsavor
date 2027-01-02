@@ -80,8 +80,8 @@ export default async function handler(request) {
       finalFetchUrl = 'https://freevideosave.com' + finalFetchUrl;
     }
 
-    // Direct Attachment Shortcut: If target URL already provides Content-Disposition: attachment
-    // or is a FreeVideoSave/googlevideo stream (blocked on datacenter IPs), redirect immediately with 302.
+    const forceStream = url.searchParams.get('stream') === '1';
+
     if (finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com')) {
       let directGv = finalFetchUrl;
       try {
@@ -93,7 +93,10 @@ export default async function handler(request) {
           }
         }
       } catch (e) {}
-      return Response.redirect(directGv, 302);
+      if (!forceStream) {
+        return Response.redirect(directGv, 302);
+      }
+      finalFetchUrl = directGv;
     }
     if (finalFetchUrl.includes('vidssave.com') || finalFetchUrl.includes('savenow.to') || finalFetchUrl.includes('lbserver.xyz')) {
       return Response.redirect(finalFetchUrl, 302);
@@ -139,8 +142,8 @@ export default async function handler(request) {
       });
     }
 
-    // If origin CDN rejects Vercel Edge IP with 403/401 after Referer retry, redirect browser directly to CDN URL
-    if (!cdnRes.ok && cdnRes.status !== 206 && (cdnRes.status === 403 || cdnRes.status === 401 || finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
+    // If origin CDN rejects Vercel Edge IP with 403/401 after Referer retry, redirect browser directly unless stream=1 (CORS fetch)
+    if (!cdnRes.ok && cdnRes.status !== 206 && !forceStream && (cdnRes.status === 403 || cdnRes.status === 401 || finalFetchUrl.includes('freevideosave.com') || finalFetchUrl.includes('googlevideo.com'))) {
       let directUrl = finalFetchUrl;
       try {
         if (directUrl.includes('/download-file')) {

@@ -241,6 +241,8 @@ def sanitize_result(res: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
             if isinstance(item, dict):
                 if item.get("url"):
                     item["url"] = unpack_token_url(item["url"])
+                if item.get("audio_url"):
+                    item["audio_url"] = unpack_token_url(item["audio_url"])
                 if item.get("thumbnail"):
                     item["thumbnail"] = unpack_token_url(item["thumbnail"])
 
@@ -489,10 +491,43 @@ class MediaExtractor:
                     clean_videos.sort(key=lambda x: (1 if x["has_audio"] else 0, x["_res"], x["_fps"], x["_clen"]), reverse=True)
 
                     clean_results: List[Dict[str, Any]] = []
+
+                    chosen_aud = best_m4a or best_opus
+                    # If no pre-combined With-Sound stream exists (common on newer YouTube videos),
+                    # synthesize With-Sound merged options (360p & 720p MP4 + M4A audio) for instant browser muxing
+                    if not sound_res_set and chosen_aud:
+                        mp4_vids = [v for v in clean_videos if v.get("format") == "mp4" and v.get("_res", 0) > 0]
+                        mux_picks: List[Dict[str, Any]] = []
+                        for target_res in (360, 720, 480):
+                            cand = next((v for v in mp4_vids if v["_res"] == target_res), None)
+                            if cand and len(mux_picks) < 2:
+                                mux_picks.append(cand)
+                        if not mux_picks and mp4_vids:
+                            mux_picks.append(min(mp4_vids, key=lambda x: x["_res"]))
+
+                        # Put highest picked With-Sound (720p) or fast low-res (360p) right at the top
+                        mux_picks.sort(key=lambda x: x["_res"], reverse=True)
+                        for mv in mux_picks:
+                            res_val = mv["_res"]
+                            merged_bytes = (mv.get("_clen") or 0) + (chosen_aud.get("_clen") or 0)
+                            m_size = human_filesize(merged_bytes) if merged_bytes > 0 else mv["size"]
+                            m_label = f"{res_val}p HD (With Sound)" if res_val >= 720 else f"{res_val}p (With Sound)"
+                            clean_results.append({
+                                "url": mv["url"],
+                                "audio_url": chosen_aud["url"],
+                                "audio_format": chosen_aud["format"],
+                                "mux_required": True,
+                                "type": "video",
+                                "quality": m_label,
+                                "has_audio": True,
+                                "format": "mp4",
+                                "size": m_size,
+                                "thumbnail": thumbnail,
+                            })
+
                     for v in clean_videos:
                         clean_results.append({k: val for k, val in v.items() if not k.startswith("_")})
 
-                    chosen_aud = best_m4a or best_opus
                     if chosen_aud:
                         clean_results.append({k: val for k, val in chosen_aud.items() if not k.startswith("_")})
 

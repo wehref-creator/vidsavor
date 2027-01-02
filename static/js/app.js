@@ -797,6 +797,120 @@ async function triggerDirectDownload(streamUrl, filename, btnElement) {
     }
 }
 
+async function getMuxFfmpeg() {
+    if (window._vsFfmpegInstance) return window._vsFfmpegInstance;
+    if (window._vsFfmpegPromise) return window._vsFfmpegPromise;
+    window._vsFfmpegPromise = (async () => {
+        try {
+            if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg) {
+                await new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js';
+                    s.async = true;
+                    s.onload = resolve;
+                    s.onerror = () => reject(new Error('Failed to load audio merger engine'));
+                    document.head.appendChild(s);
+                });
+            }
+            const toBlob = async (u, mime) => {
+                const res = await fetch(u);
+                if (!res.ok) throw new Error(`Engine asset HTTP ${res.status}`);
+                return URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: mime }));
+            };
+            const ff = new window.FFmpegWASM.FFmpeg();
+            const [cw, cu, wu] = await Promise.all([
+                toBlob('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js', 'text/javascript'),
+                toBlob('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js', 'text/javascript'),
+                toBlob('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm', 'application/wasm')
+            ]);
+            await ff.load({ classWorkerURL: cw, coreURL: cu, wasmURL: wu });
+            window._vsFfmpegInstance = ff;
+            return ff;
+        } catch (err) {
+            window._vsFfmpegPromise = null;
+            throw err;
+        }
+    })();
+    return window._vsFfmpegPromise;
+}
+
+async function triggerMuxDownload(item, filename, btnElement) {
+    if (!item || !item.url || !item.audio_url) return;
+    const origHTML = btnElement ? btnElement.innerHTML : '<i class="fa-solid fa-download"></i> <span>Download</span>';
+    if (btnElement) {
+        if (btnElement.dataset.downloading === 'true') return;
+        btnElement.dataset.downloading = 'true';
+        btnElement.style.pointerEvents = 'none';
+    }
+
+    try {
+        const setLabel = (txt) => {
+            if (btnElement) btnElement.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${txt}</span>`;
+        };
+        setLabel('Loading Merger...');
+        const ffPromise = getMuxFfmpeg();
+
+        setLabel('Fetching Audio...');
+        const audProxy = `/api/proxy-download?url=${encodeURIComponent(item.audio_url)}&filename=audio.m4a&stream=1&inline=1`;
+        const audRes = await fetch(audProxy);
+        if (!audRes.ok) throw new Error(`Audio stream blocked (${audRes.status})`);
+        const audBytes = new Uint8Array(await audRes.arrayBuffer());
+
+        setLabel('Fetching Video...');
+        const vidProxy = `/api/proxy-download?url=${encodeURIComponent(item.url)}&filename=video.mp4&stream=1&inline=1`;
+        const vidRes = await fetch(vidProxy);
+        if (!vidRes.ok) throw new Error(`Video stream blocked (${vidRes.status})`);
+        const vidBytes = new Uint8Array(await vidRes.arrayBuffer());
+
+        setLabel('Merging Sound...');
+        const ff = await ffPromise;
+        const aExt = item.audio_format === 'webm' ? 'webm' : 'm4a';
+        const inV = `v_${Date.now()}.mp4`;
+        const inA = `a_${Date.now()}.${aExt}`;
+        const outF = `out_${Date.now()}.mp4`;
+
+        await ff.writeFile(inV, vidBytes);
+        await ff.writeFile(inA, audBytes);
+        const args = ['-i', inV, '-i', inA, '-c:v', 'copy'];
+        if (aExt === 'm4a') {
+            args.push('-c:a', 'copy');
+        } else {
+            args.push('-c:a', 'aac', '-b:a', '160k');
+        }
+        args.push('-movflags', '+faststart', '-shortest', outF);
+
+        const rc = await ff.exec(args);
+        if (rc !== 0) throw new Error('Audio-video merge failed');
+        const outBytes = await ff.readFile(outF);
+        try { await ff.deleteFile(inV); } catch (_) {}
+        try { await ff.deleteFile(inA); } catch (_) {}
+        try { await ff.deleteFile(outF); } catch (_) {}
+
+        const blobUrl = URL.createObjectURL(new Blob([outBytes.buffer], { type: 'video/mp4' }));
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename || 'youtube_video_vidsavor.com.mp4';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+
+        if (btnElement) btnElement.innerHTML = '<i class="fa-solid fa-check"></i> <span>Downloaded!</span>';
+    } catch (err) {
+        console.warn('Mux download error:', err);
+        alert('Could not merge audio+video in browser: ' + (err.message || 'stream restricted') + '. You can still download the Video and Original Audio tracks below.');
+        if (btnElement) btnElement.innerHTML = origHTML;
+    } finally {
+        if (btnElement) {
+            setTimeout(() => {
+                btnElement.innerHTML = origHTML;
+                btnElement.dataset.downloading = 'false';
+                btnElement.style.pointerEvents = 'auto';
+            }, 3500);
+        }
+    }
+}
+
 async function triggerInstantDownload(streamUrl, filename, btnElement, item = null) {
     if (btnElement) {
         if (btnElement.dataset.downloading === 'true') {
@@ -1420,7 +1534,8 @@ async function downloadNow() {
                         let cleanQ = rawQ.replace(/\s+(MP4|MP3|M4A|WEBM|JPG|JPEG|PNG)$/i, '').trim();
 
                         const cleanFilename = generateVidsavorFilename(currentTitle, ext, data.platform);
-                        const rowDlUrl = resolveDownloadUrl(item.url, cleanFilename, item);
+                        const isMuxedYouTube = !!(item && item.mux_required && item.audio_url);
+                        const rowDlUrl = isMuxedYouTube ? 'javascript:void(0);' : resolveDownloadUrl(item.url, cleanFilename, item);
 
                         let iconClass = 'fa-solid fa-video';
                         let soundBadge = '';
@@ -1437,7 +1552,9 @@ async function downloadNow() {
                         } else {
                             if (item.has_audio !== false) {
                                 soundBadge = '<span class="sound-tag"><i class="fa-solid fa-volume-high"></i> Sound On</span>';
-                                if (isFacebookModel) {
+                                if (isMuxedYouTube) {
+                                    subText = 'Video + Audio Included • Smart Browser Merge';
+                                } else if (isFacebookModel) {
                                     subText = isPrimary ? 'Highest Quality Facebook HD Stream' : 'Standard Definition Facebook Stream';
                                 } else {
                                     subText = 'Video + Audio Included • Instant Direct Save';
@@ -1479,7 +1596,13 @@ async function downloadNow() {
                             ((itemPostRef.includes('youtube') || itemPostRef.includes('youtu.be')) && !(typeof item.url === 'string' && item.url.startsWith('http')))
                         );
 
-                        if (isYouTubeItem) {
+                        if (isMuxedYouTube) {
+                            downloadBtn.addEventListener('click', (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                triggerMuxDownload(item, cleanFilename, downloadBtn);
+                            });
+                        } else if (isYouTubeItem) {
                             downloadBtn.addEventListener('click', (e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
