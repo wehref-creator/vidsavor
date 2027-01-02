@@ -494,29 +494,28 @@ class MediaExtractor:
 
                     chosen_aud = best_m4a or best_opus
                     # If no pre-combined With-Sound stream exists (common on newer YouTube videos),
-                    # synthesize With-Sound merged options (360p & 720p MP4 + M4A audio) for instant browser muxing
-                    if not sound_res_set and chosen_aud:
+                    # add server-resolved 720p & 360p With-Sound combined MP4 options right at the top
+                    if not sound_res_set:
                         mp4_vids = [v for v in clean_videos if v.get("format") == "mp4" and v.get("_res", 0) > 0]
                         mux_picks: List[Dict[str, Any]] = []
-                        for target_res in (360, 720, 480):
+                        for target_res in (720, 360, 480):
                             cand = next((v for v in mp4_vids if v["_res"] == target_res), None)
                             if cand and len(mux_picks) < 2:
                                 mux_picks.append(cand)
-                        if not mux_picks and mp4_vids:
-                            mux_picks.append(min(mp4_vids, key=lambda x: x["_res"]))
+                        if not mux_picks:
+                            for fallback_res in (720, 360):
+                                mux_picks.append({"_res": fallback_res, "_clen": 0, "size": "HD MP4" if fallback_res >= 720 else "SD MP4"})
 
-                        # Put highest picked With-Sound (720p) or fast low-res (360p) right at the top
                         mux_picks.sort(key=lambda x: x["_res"], reverse=True)
                         for mv in mux_picks:
                             res_val = mv["_res"]
-                            merged_bytes = (mv.get("_clen") or 0) + (chosen_aud.get("_clen") or 0)
+                            aud_clen = chosen_aud.get("_clen", 0) if chosen_aud else 0
+                            merged_bytes = (mv.get("_clen") or 0) + aud_clen
                             m_size = human_filesize(merged_bytes) if merged_bytes > 0 else mv["size"]
                             m_label = f"{res_val}p HD (With Sound)" if res_val >= 720 else f"{res_val}p (With Sound)"
                             clean_results.append({
-                                "url": mv["url"],
-                                "audio_url": chosen_aud["url"],
-                                "audio_format": chosen_aud["format"],
-                                "mux_required": True,
+                                "url": clean_url,
+                                "token": f"ytmux:{res_val}",
                                 "type": "video",
                                 "quality": m_label,
                                 "has_audio": True,

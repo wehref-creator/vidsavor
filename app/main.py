@@ -8,7 +8,7 @@ import logging
 import requests
 from typing import Optional
 from fastapi import FastAPI, Request, HTTPException, Query, Response
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse, FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -107,33 +107,88 @@ async def resolve_youtube(
     req_title = body_data.get("title") or request.query_params.get("title") or (title if isinstance(title, str) else "youtube_video")
     req_format = body_data.get("format") or request.query_params.get("format") or (format if isinstance(format, str) else "mp4")
     req_token = body_data.get("token") or body_data.get("url") or (token if isinstance(token, str) else "") or request.query_params.get("token") or request.query_params.get("url") or ""
+    req_task_id = body_data.get("task_id") or request.query_params.get("task_id") or (task_id if isinstance(task_id, str) else "") or ""
     original_url = body_data.get("url") or (url if isinstance(url, str) else "") or request.query_params.get("url") or ""
+    want_redirect = str(request.query_params.get("redirect") or "").lower() in ("1", "true")
 
     # Sanitize title and format
     clean_title = re.sub(r'[^a-zA-Z0-9_\-\s]', '', str(req_title or "youtube_video")).strip()
     clean_title = re.sub(r'\s+', '_', clean_title)[:60] or "youtube_video"
     clean_format = str(req_format or "mp4").lower().strip()
+    if clean_format.startswith("ytmux:") or clean_format.startswith("savenow:"):
+        clean_format = clean_format.split(":", 1)[1].strip()
+    if isinstance(req_token, str) and (req_token.startswith("ytmux:") or req_token.startswith("savenow:")):
+        tok_fmt = req_token.split(":", 1)[1].strip()
+        if tok_fmt in ["360", "480", "720", "1080", "mp3", "m4a"]:
+            clean_format = tok_fmt
     if clean_format not in ["mp4", "mp3", "m4a", "webm", "1080", "720", "480", "360", "2160", "1440"]:
         clean_format = "mp4"
 
     target_ext = "mp3" if clean_format in ["mp3", "m4a"] else "mp4"
+    mux_fmt = clean_format if clean_format in ["360", "480", "720", "1080", "mp3", "m4a"] else "360"
+
+    # Fast stateless poll if task_id is a progress URL
+    if req_task_id and req_task_id.startswith("https://") and any(h in req_task_id.lower() for h in ("affadaffa.com", "loader.to", "savenow.to")):
+        try:
+            pr = requests.get(req_task_id, headers={"User-Agent": "Mozilla/5.0"}, timeout=6).json()
+            if pr.get("download_url"):
+                return JSONResponse({
+                    "status": "success",
+                    "download_url": pr["download_url"],
+                    "filename": f"{clean_title}.{target_ext}"
+                })
+            pct_val = int(round(min(95, max(10, float(pr.get("progress") or 100) / 10.0))))
+            return JSONResponse({"status": "pending", "task_id": req_task_id, "progress": pct_val})
+        except Exception as pe:
+            logger.warning(f"YouTube progress poll error: {pe}")
+            return JSONResponse({"status": "pending", "task_id": req_task_id, "progress": 30})
 
     # Extract clean canonical YouTube watch URL
     yt_url = original_url or (req_token if ("youtube.com" in req_token or "youtu.be" in req_token) else "")
-    if not yt_url and len(req_token) == 11 and not req_token.startswith("savenow:"):
+    if not yt_url and len(req_token) == 11 and not req_token.startswith(("savenow:", "ytmux:")):
         yt_url = f"https://www.youtube.com/watch?v={req_token}"
 
     m_yt = re.search(r'(?:v=|\/v\/|\/embed\/|\/shorts\/|\/live\/|youtu\.be\/)([a-zA-Z0-9_-]{11})', yt_url)
     if m_yt:
         yt_url = f"https://www.youtube.com/watch?v={m_yt.group(1)}"
     elif not yt_url.startswith("http"):
-        if req_token and not req_token.startswith("savenow:"):
+        if req_token and not req_token.startswith(("savenow:", "ytmux:")):
             yt_url = f"https://www.youtube.com/watch?v={req_token}"
 
     if not yt_url:
         return JSONResponse({"status": "error", "message": "Could not identify YouTube video URL"}, status_code=200)
 
-    # Direct yt-dlp progressive stream
+    # Combined Video+Audio muxed resolver (returns direct attachment MP4 with audio)
+    try:
+        lr = requests.get(
+            "https://loader.to/ajax/download.php",
+            params={"format": mux_fmt, "url": yt_url},
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://loader.to/"},
+            timeout=6,
+        )
+        if lr.status_code == 200:
+            lj = lr.json()
+            prog_url = lj.get("progress_url")
+            if lj.get("download_url"):
+                if want_redirect:
+                    return RedirectResponse(lj["download_url"], status_code=302)
+                return JSONResponse({"status": "success", "download_url": lj["download_url"], "filename": f"{clean_title}.{target_ext}"})
+            if prog_url:
+                import asyncio
+                max_polls = 5 if want_redirect else 2
+                for _ in range(max_polls):
+                    await asyncio.sleep(1.2)
+                    pr = requests.get(prog_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).json()
+                    if pr.get("download_url"):
+                        if want_redirect:
+                            return RedirectResponse(pr["download_url"], status_code=302)
+                        return JSONResponse({"status": "success", "download_url": pr["download_url"], "filename": f"{clean_title}.{target_ext}"})
+                if not want_redirect:
+                    return JSONResponse({"status": "pending", "task_id": prog_url, "progress": 25})
+    except Exception as l_err:
+        logger.warning(f"Combined YouTube resolver error: {l_err}")
+
+    # Direct yt-dlp progressive stream fallback
     try:
         import yt_dlp
         ydl_opts = {
