@@ -837,8 +837,8 @@ async function triggerInstantDownload(streamUrl, filename, btnElement, item = nu
         }
 
         let formatCode = ext;
-        if (token && typeof token === 'string' && (token.startsWith('savenow:') || token.startsWith('ytmux:'))) {
-            formatCode = token.split(':')[1].trim();
+        if (token && typeof token === 'string' && token.startsWith('savenow:')) {
+            formatCode = token.replace('savenow:', '').trim();
         } else if (item && item.quality) {
             const q = (item.quality || '').toLowerCase();
             if (q.includes('1080')) formatCode = '1080';
@@ -852,7 +852,7 @@ async function triggerInstantDownload(streamUrl, filename, btnElement, item = nu
         const targetExt = (formatCode === 'mp3' || formatCode === 'm4a') ? formatCode : 'mp4';
 
         // 1. Direct Client Task Resolution (Solves IP-locked 403 Forbidden by signing with client's IP)
-        const rc = (item && item.resource_content) ? item.resource_content : (token && token.length > 50 && !token.startsWith('http') && !token.startsWith('savenow:') && !token.startsWith('ytmux:') ? token : null);
+        const rc = (item && item.resource_content) ? item.resource_content : (token && token.length > 50 && !token.startsWith('http') && !token.startsWith('savenow:') ? token : null);
         if (rc) {
             try {
                 const clientDl = await resolveVidssaveClient(rc, btnElement);
@@ -1420,11 +1420,7 @@ async function downloadNow() {
                         let cleanQ = rawQ.replace(/\s+(MP4|MP3|M4A|WEBM|JPG|JPEG|PNG)$/i, '').trim();
 
                         const cleanFilename = generateVidsavorFilename(currentTitle, ext, data.platform);
-                        const isYtmuxItem = !!(item && typeof item.token === 'string' && item.token.startsWith('ytmux:'));
-                        const ytmuxFmt = isYtmuxItem ? item.token.split(':')[1] : '360';
-                        const rowDlUrl = isYtmuxItem
-                            ? `/api/resolve-youtube?url=${encodeURIComponent(item.url)}&format=${encodeURIComponent(ytmuxFmt)}&title=${encodeURIComponent(cleanFilename.replace(/\.[^.]+$/, ''))}&redirect=1`
-                            : resolveDownloadUrl(item.url, cleanFilename, item);
+                        const rowDlUrl = resolveDownloadUrl(item.url, cleanFilename, item);
 
                         let iconClass = 'fa-solid fa-video';
                         let soundBadge = '';
@@ -1441,9 +1437,7 @@ async function downloadNow() {
                         } else {
                             if (item.has_audio !== false) {
                                 soundBadge = '<span class="sound-tag"><i class="fa-solid fa-volume-high"></i> Sound On</span>';
-                                if (isYtmuxItem) {
-                                    subText = 'Video + Audio Included • Ready to Play';
-                                } else if (isFacebookModel) {
+                                if (isFacebookModel) {
                                     subText = isPrimary ? 'Highest Quality Facebook HD Stream' : 'Standard Definition Facebook Stream';
                                 } else {
                                     subText = 'Video + Audio Included • Instant Direct Save';
@@ -1530,9 +1524,21 @@ async function downloadNow() {
                         container.appendChild(fbExtraContainer);
                     }
 
-                    // Helpful iPhone Safari Save Guide when viewing YouTube download options
+                    // Helpful guide when YouTube only provides separate Video + Audio DASH streams (or on iPhone Safari)
                     const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
                     const isYouTubeView = (data.platform === 'youtube') || (urlInput && (urlInput.includes('youtube.com') || urlInput.includes('youtu.be')));
+                    const hasCombinedSound = data.results.some(r => r.type === 'video' && r.has_audio === true);
+                    if (isYouTubeView && !hasCombinedSound) {
+                        const mergeTip = document.createElement('div');
+                        mergeTip.style.cssText = 'margin-top:10px; padding:12px 14px; border-radius:14px; background:#ecfdf5; border:1px solid #a7f3d0; text-align:left; font-size:13px; line-height:1.5; color:#065f46;';
+                        mergeTip.innerHTML = `
+                            <div style="font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                                <i class="fa-solid fa-volume-high"></i> Want Video + Audio Together?
+                            </div>
+                            <div>YouTube only sent separate Video (no sound) + Audio tracks for this video. Download any <strong>Video</strong> (e.g. 360p or 720p) + <strong>Original Audio</strong> below, then drop both into <a href="/converter#merge-av" style="color:#047857; font-weight:700; text-decoration:underline;">VidSavor Video + Audio Merger &rarr;</a> to combine them with sound in seconds!</div>
+                        `;
+                        container.appendChild(mergeTip);
+                    }
                     if (isIOSDevice && isYouTubeView) {
                         const iosTip = document.createElement('div');
                         iosTip.style.cssText = 'margin-top:12px; padding:12px 14px; border-radius:14px; background:#eff6ff; border:1px solid #bfdbfe; text-align:left; font-size:13px; line-height:1.5; color:#1e3a8a;';

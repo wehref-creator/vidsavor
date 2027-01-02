@@ -163,6 +163,7 @@
         dom.convertAllBtn = document.getElementById('convConvertAllBtn');
         dom.downloadZipBtn = document.getElementById('convDownloadZipBtn');
         dom.mergePdfBtn = document.getElementById('convMergePdfBtn');
+        dom.mergeAvBtn = document.getElementById('convMergeAvBtn');
         dom.formatsGrid = document.getElementById('formatsDirectoryGrid');
         dom.settingsBackdrop = document.getElementById('convSettingsModal');
         dom.previewBackdrop = document.getElementById('convPreviewModal');
@@ -322,12 +323,19 @@
             dom.queueList.innerHTML = '';
             dom.downloadZipBtn.classList.remove('visible');
             if (dom.mergePdfBtn) dom.mergePdfBtn.style.display = 'none';
+            if (dom.mergeAvBtn) dom.mergeAvBtn.style.display = 'none';
             return;
         }
 
         const pdfCount = state.files.filter((f) => f.ext === 'pdf').length;
         if (dom.mergePdfBtn) {
             dom.mergePdfBtn.style.display = pdfCount >= 2 ? 'inline-flex' : 'none';
+        }
+
+        const hasVideoQueued = state.files.some((f) => FORMAT_CATEGORIES.video.includes(f.ext));
+        const hasAudioQueued = state.files.some((f) => FORMAT_CATEGORIES.audio.includes(f.ext));
+        if (dom.mergeAvBtn) {
+            dom.mergeAvBtn.style.display = (hasVideoQueued && hasAudioQueued) ? 'inline-flex' : 'none';
         }
 
         const doneCount = state.files.filter((f) => f.status === 'done' && f.outputBlob).length;
@@ -710,6 +718,58 @@
             showToast('Merged PDF downloaded!');
         } catch (err) {
             showToast('PDF merge error: ' + err.message);
+        }
+    }
+
+    async function mergeVideoAndAudio() {
+        const vidItem = state.files.find((f) => FORMAT_CATEGORIES.video.includes(f.ext));
+        const audItem = state.files.find((f) => FORMAT_CATEGORIES.audio.includes(f.ext));
+        if (!vidItem || !audItem) {
+            showToast('Drop 1 Video file and 1 Audio file (M4A/MP3) to combine.');
+            return;
+        }
+        try {
+            if (dom.mergeAvBtn) {
+                dom.mergeAvBtn.disabled = true;
+                dom.mergeAvBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Combining...';
+            }
+            const ff = await ensureFfmpeg(vidItem);
+            const inV = `mux_v_${Date.now()}.${vidItem.ext}`;
+            const inA = `mux_a_${Date.now()}.${audItem.ext}`;
+            const outF = `mux_out_${Date.now()}.mp4`;
+
+            await ff.writeFile(inV, new Uint8Array(await vidItem.file.arrayBuffer()));
+            await ff.writeFile(inA, new Uint8Array(await audItem.file.arrayBuffer()));
+
+            const copyVideo = ['mp4', 'mov', 'm4v'].includes(vidItem.ext);
+            const copyAudio = ['m4a', 'aac', 'mp4'].includes(audItem.ext);
+            const args = ['-i', inV, '-i', inA];
+            args.push(...(copyVideo ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p']));
+            args.push(...(copyAudio ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']));
+            args.push('-movflags', '+faststart', '-shortest', outF);
+
+            const rc = await ff.exec(args);
+            if (rc !== 0) throw new Error(`FFmpeg merge exited with ${rc}`);
+            const outBytes = await ff.readFile(outF);
+            try { await ff.deleteFile(inV); } catch (_) {}
+            try { await ff.deleteFile(inA); } catch (_) {}
+            try { await ff.deleteFile(outF); } catch (_) {}
+
+            const outBlob = new Blob([outBytes.buffer], { type: 'video/mp4' });
+            const outName = `${getBaseName(vidItem.name)}_with_sound.mp4`;
+            triggerDownload(outBlob, outName);
+            setRowStatus(vidItem, 'done', 'Merged With Sound', 100);
+            vidItem.outputBlob = outBlob;
+            vidItem.outputName = outName;
+            renderQueue();
+            showToast('Combined Video + Audio MP4 downloaded!');
+        } catch (err) {
+            showToast('Video + Audio merge error: ' + (err && err.message ? err.message : 'Failed'));
+        } finally {
+            if (dom.mergeAvBtn) {
+                dom.mergeAvBtn.disabled = false;
+                dom.mergeAvBtn.innerHTML = '<i class="fa-solid fa-film"></i> Combine Video + Audio (With Sound)';
+            }
         }
     }
 
@@ -1772,6 +1832,7 @@
         });
         dom.downloadZipBtn.addEventListener('click', downloadAllAsZip);
         if (dom.mergePdfBtn) dom.mergePdfBtn.addEventListener('click', mergeAllPdfs);
+        if (dom.mergeAvBtn) dom.mergeAvBtn.addEventListener('click', mergeVideoAndAudio);
 
         dom.pasteClipBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1933,6 +1994,9 @@
         const params = new URLSearchParams(window.location.search);
         if (params.get('from') || params.get('to')) {
             applyPairSelection(params.get('from'), params.get('to'));
+        } else if (window.location.hash === '#merge-av') {
+            applyPairSelection('mp4', 'mp4');
+            showToast('Drop your downloaded Video + Original Audio (M4A/MP3) above, then click Combine Video + Audio!');
         } else if (window.location.hash && window.location.hash.includes('-to-')) {
             const parts = window.location.hash.slice(1).split('-to-');
             if (parts.length === 2) applyPairSelection(parts[0], parts[1]);
