@@ -41,13 +41,13 @@
         wma: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
         opus: [...AUDIO_TARGETS, 'mp4', 'webm', 'zip'],
 
-        mp4: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        webm: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        mov: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        mkv: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        avi: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        m4v: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
-        flv: [...VIDEO_TARGETS, ...AUDIO_TARGETS, 'png', 'jpg', 'webp', 'zip'],
+        mp4: ['mp3', 'gif', 'webm', 'mov', 'mkv', 'avi', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'opus', 'png', 'jpg', 'webp', 'zip'],
+        webm: ['mp4', 'mp3', 'gif', 'mov', 'mkv', 'avi', 'wav', 'ogg', 'opus', 'png', 'jpg', 'webp', 'zip'],
+        mov: ['mp4', 'mp3', 'gif', 'webm', 'mkv', 'avi', 'wav', 'm4a', 'aac', 'png', 'jpg', 'webp', 'zip'],
+        mkv: ['mp4', 'mp3', 'gif', 'webm', 'mov', 'avi', 'wav', 'flac', 'opus', 'png', 'jpg', 'webp', 'zip'],
+        avi: ['mp4', 'mp3', 'gif', 'webm', 'mov', 'mkv', 'wav', 'png', 'jpg', 'webp', 'zip'],
+        m4v: ['mp4', 'mp3', 'gif', 'webm', 'mov', 'mkv', 'wav', 'm4a', 'png', 'jpg', 'webp', 'zip'],
+        flv: ['mp4', 'mp3', 'gif', 'webm', 'mov', 'avi', 'wav', 'png', 'jpg', 'webp', 'zip'],
 
         pdf: ['png', 'jpg', 'webp', 'txt', 'zip'],
         docx: [...DOC_TARGETS, 'zip'],
@@ -97,8 +97,10 @@
         lamejs: 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',
         pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
         pdfjsWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
-        ffmpeg: 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js',
-        ffmpegCore: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js'
+        ffmpeg: 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js',
+        ffmpegWorker: 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js',
+        ffmpegCore: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js',
+        ffmpegWasm: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm'
     };
 
     const loadedScripts = {};
@@ -229,13 +231,14 @@
     }
 
     function getAvailableTargets(ext) {
-        if (TARGET_MATRIX[ext]) return TARGET_MATRIX[ext];
-        return ['zip', 'txt'];
+        const list = TARGET_MATRIX[ext] || ['zip', 'txt'];
+        const filtered = list.filter((t) => t !== ext);
+        return filtered.length ? filtered : list;
     }
 
     function pickDefaultTarget(ext) {
         const targets = getAvailableTargets(ext);
-        if (state.preferredTo && state.preferredTo !== 'auto' && targets.includes(state.preferredTo)) {
+        if (state.preferredTo && state.preferredTo !== 'auto' && state.preferredTo !== ext && targets.includes(state.preferredTo)) {
             return state.preferredTo;
         }
         return targets[0] || 'zip';
@@ -610,13 +613,24 @@
     async function convertImageToPdf(item) {
         setRowStatus(item, 'working', 'Building PDF...', 45);
         await loadScript('pdflib');
-        const pngBlob = item.ext === 'png'
-            ? item.file
-            : await convertImageCanvas(item, item.ext === 'jpg' ? 'jpg' : 'png');
-        const bytes = await pngBlob.arrayBuffer();
         const pdfDoc = await window.PDFLib.PDFDocument.create();
-        const isJpg = item.ext === 'jpg' || item.ext === 'jpeg';
-        const embedded = isJpg ? await pdfDoc.embedJpg(bytes) : await pdfDoc.embedPng(bytes);
+        let embedded;
+        try {
+            if (item.ext === 'jpg' || item.ext === 'jpeg') {
+                const rawBytes = await item.file.arrayBuffer();
+                embedded = await pdfDoc.embedJpg(rawBytes);
+            } else if (item.ext === 'png') {
+                const rawBytes = await item.file.arrayBuffer();
+                embedded = await pdfDoc.embedPng(rawBytes);
+            } else {
+                const pngBlob = await convertImageCanvas(item, 'png');
+                embedded = await pdfDoc.embedPng(await pngBlob.arrayBuffer());
+            }
+        } catch (_) {
+            // Re-encode through canvas if source file header doesn't match its extension
+            const fallbackPng = await convertImageCanvas(item, 'png');
+            embedded = await pdfDoc.embedPng(await fallbackPng.arrayBuffer());
+        }
         const dims = embedded.scale(1);
         const page = pdfDoc.addPage([dims.width, dims.height]);
         page.drawImage(embedded, { x: 0, y: 0, width: dims.width, height: dims.height });
@@ -809,9 +823,31 @@
         setRowStatus(item, 'working', 'Exporting...', 75);
 
         if (dst === 'csv') return new Blob([window.XLSX.utils.sheet_to_csv(firstSheet)], { type: 'text/csv;charset=utf-8' });
+        if (dst === 'tsv') {
+            const rows = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            return new Blob([serializeDelimited(rows, '\t')], { type: 'text/tab-separated-values;charset=utf-8' });
+        }
         if (dst === 'json') {
             const json = window.XLSX.utils.sheet_to_json(firstSheet);
             return new Blob([JSON.stringify(json, null, 2)], { type: 'application/json;charset=utf-8' });
+        }
+        if (dst === 'xml') {
+            const json = window.XLSX.utils.sheet_to_json(firstSheet);
+            return new Blob([toSimpleXml(json)], { type: 'application/xml;charset=utf-8' });
+        }
+        if (dst === 'yaml' || dst === 'yml') {
+            const json = window.XLSX.utils.sheet_to_json(firstSheet);
+            return new Blob([toSimpleYaml(json)], { type: 'text/yaml;charset=utf-8' });
+        }
+        if (dst === 'md') {
+            const rows = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+            return new Blob([rowsToMarkdownTable(rows)], { type: 'text/markdown;charset=utf-8' });
+        }
+        if (dst === 'txt') {
+            return new Blob([window.XLSX.utils.sheet_to_txt(firstSheet)], { type: 'text/plain;charset=utf-8' });
+        }
+        if (dst === 'pdf') {
+            return renderTextAsPdf(window.XLSX.utils.sheet_to_csv(firstSheet));
         }
         if (dst === 'html') {
             return new Blob([window.XLSX.utils.sheet_to_html(firstSheet)], { type: 'text/html;charset=utf-8' });
@@ -872,12 +908,14 @@
     // 10. Audio & Video Media Converters (Web Audio + LameJS + FFmpeg.wasm ST)
     // ------------------------------------------------------------------
     async function convertMedia(item, src, dst) {
-        // Fast path for Audio-only or Video->Audio using Web Audio API (no heavy WASM needed when browser decodes)
-        if ((dst === 'wav' || dst === 'mp3') && !item.options.forceFfmpeg) {
+        // Use fast Web Audio API for small audio files; use FFmpeg worker directly for video containers so decodeAudioData never stalls
+        const isVideoSrc = FORMAT_CATEGORIES.video.includes(src);
+        const canWebAudio = (dst === 'wav' || dst === 'mp3') && !item.options.forceFfmpeg && !isVideoSrc && item.file.size <= 15 * 1024 * 1024;
+        if (canWebAudio) {
             try {
                 return await convertAudioWebApi(item, dst);
             } catch (e) {
-                console.warn('WebAudio fallback -> trying FFmpeg.wasm:', e.message);
+                console.warn('WebAudio fallback -> trying FFmpeg worker:', e.message);
             }
         }
         return convertWithFfmpeg(item, src, dst);
@@ -889,7 +927,10 @@
         if (!AudioCtx) throw new Error('Web Audio API unavailable');
         const ctx = new AudioCtx();
         const arrayBuf = await item.file.arrayBuffer();
-        const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+        const audioBuf = await Promise.race([
+            ctx.decodeAudioData(arrayBuf.slice(0)),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('Audio decode timed out')), 4000))
+        ]);
         if (ctx.close) await ctx.close().catch(() => {});
 
         if (dst === 'wav') {
@@ -969,22 +1010,44 @@
         return new Blob([buffer], { type: 'audio/wav' });
     }
 
+    async function toBlobURL(url, mimeType) {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`Failed to download engine asset (${resp.status})`);
+        const buf = await resp.arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+    }
+
     async function ensureFfmpeg(item) {
         if (state.ffmpegInstance) return state.ffmpegInstance;
         if (state.ffmpegLoading) return state.ffmpegLoading;
 
         state.ffmpegLoading = (async () => {
-            setRowStatus(item, 'working', 'Loading FFmpeg WASM...', 15);
-            await loadScript('ffmpeg');
-            const { createFFmpeg } = window.FFmpeg;
-            const ff = createFFmpeg({
-                log: false,
-                mainName: 'main',
-                corePath: CDN_URLS.ffmpegCore
-            });
-            await ff.load();
-            state.ffmpegInstance = ff;
-            return ff;
+            try {
+                setRowStatus(item, 'working', 'Loading FFmpeg engine...', 15);
+                await loadScript('ffmpeg');
+                const { FFmpeg } = window.FFmpegWASM || {};
+                if (!FFmpeg) throw new Error('FFmpeg engine failed to initialize.');
+                const ff = new FFmpeg();
+                state.ffmpegLogTail = [];
+                ff.on('log', ({ message }) => {
+                    if (message) {
+                        state.ffmpegLogTail.push(message);
+                        if (state.ffmpegLogTail.length > 30) state.ffmpegLogTail.shift();
+                    }
+                });
+                const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
+                    toBlobURL(CDN_URLS.ffmpegWorker, 'text/javascript'),
+                    toBlobURL(CDN_URLS.ffmpegCore, 'text/javascript'),
+                    toBlobURL(CDN_URLS.ffmpegWasm, 'application/wasm')
+                ]);
+                await ff.load({ classWorkerURL, coreURL, wasmURL });
+                state.ffmpegInstance = ff;
+                return ff;
+            } catch (err) {
+                state.ffmpegLoading = null;
+                state.ffmpegInstance = null;
+                throw err;
+            }
         })();
         return state.ffmpegLoading;
     }
@@ -994,10 +1057,11 @@
         const inFile = `input_${item.id}.${src}`;
         const outFile = `output_${item.id}.${dst}`;
         setRowStatus(item, 'working', 'Transcoding media...', 35);
+        state.ffmpegLogTail = [];
 
-        ff.setProgress(({ ratio }) => {
-            if (typeof ratio === 'number' && !isNaN(ratio)) {
-                const pct = Math.max(35, Math.min(95, Math.round(35 + ratio * 60)));
+        const onProgress = ({ progress }) => {
+            if (typeof progress === 'number' && !isNaN(progress)) {
+                const pct = Math.max(35, Math.min(95, Math.round(35 + progress * 60)));
                 item.progress = pct;
                 item.statusLabel = `Converting ${pct}%`;
                 const bar = document.querySelector(`[data-row-id="${item.id}"] .progress-mini-fill`);
@@ -1005,77 +1069,94 @@
                 if (bar) bar.style.width = `${pct}%`;
                 if (pill) pill.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Converting ${pct}%`;
             }
-        });
-
-        const bytes = new Uint8Array(await item.file.arrayBuffer());
-        ff.FS('writeFile', inFile, bytes);
-
-        const isAudioInput = FORMAT_CATEGORIES.audio.includes(src);
-        const isVideoTarget = VIDEO_TARGETS.includes(dst) && dst !== 'gif';
-        const bps = `${item.options.audioBitrate || 192}k`;
-
-        let args = [];
-        if (isAudioInput && isVideoTarget) {
-            // Wrap audio track into a video container with a clean dark frame
-            args = ['-f', 'lavfi', '-i', 'color=c=0x121317:s=1280x720:r=1', '-i', inFile, '-shortest'];
-            if (dst === 'webm') {
-                args.push('-c:v', 'libvpx', '-b:v', '400k', '-c:a', 'libvorbis', outFile);
-            } else {
-                args.push('-c:v', 'libx264', '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', bps, outFile);
-            }
-        } else {
-            args = ['-i', inFile];
-            if (dst === 'mp3') {
-                args.push('-vn', '-c:a', 'libmp3lame', '-b:a', bps, outFile);
-            } else if (dst === 'wav') {
-                args.push('-vn', '-c:a', 'pcm_s16le', outFile);
-            } else if (dst === 'aac') {
-                args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'adts', outFile);
-            } else if (dst === 'm4a') {
-                args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'ipod', outFile);
-            } else if (dst === 'flac') {
-                args.push('-vn', '-c:a', 'flac', outFile);
-            } else if (dst === 'aiff') {
-                args.push('-vn', '-c:a', 'pcm_s16be', '-f', 'aiff', outFile);
-            } else if (dst === 'ogg') {
-                args.push('-vn', '-c:a', 'libvorbis', '-q:a', '5', outFile);
-            } else if (dst === 'opus') {
-                args.push('-vn', '-c:a', 'libopus', '-b:a', bps, outFile);
-            } else if (dst === 'wma') {
-                args.push('-vn', '-c:a', 'wmav2', '-b:a', bps, '-f', 'asf', outFile);
-            } else if (dst === 'gif') {
-                args.push('-vf', 'fps=12,scale=480:-1:flags=lanczos', outFile);
-            } else if (dst === 'webm') {
-                args.push('-c:v', 'libvpx', '-crf', '30', '-b:v', '1M', '-c:a', 'libvorbis', outFile);
-            } else {
-                args.push(outFile);
-            }
-        }
-
-        await ff.run(...args);
-        const data = ff.FS('readFile', outFile);
-        try { ff.FS('unlink', inFile); } catch (_) {}
-        try { ff.FS('unlink', outFile); } catch (_) {}
-
-        const mimeMap = {
-            mp4: 'video/mp4',
-            webm: 'video/webm',
-            mov: 'video/quicktime',
-            mkv: 'video/x-matroska',
-            avi: 'video/x-msvideo',
-            flv: 'video/x-flv',
-            gif: 'image/gif',
-            mp3: 'audio/mpeg',
-            wav: 'audio/wav',
-            aac: 'audio/aac',
-            m4a: 'audio/mp4',
-            flac: 'audio/flac',
-            aiff: 'audio/aiff',
-            ogg: 'audio/ogg',
-            opus: 'audio/opus',
-            wma: 'audio/x-ms-wma'
         };
-        return new Blob([data.buffer], { type: mimeMap[dst] || 'application/octet-stream' });
+        ff.on('progress', onProgress);
+
+        try {
+            const bytes = new Uint8Array(await item.file.arrayBuffer());
+            await ff.writeFile(inFile, bytes);
+
+            const isAudioInput = FORMAT_CATEGORIES.audio.includes(src);
+            const isVideoTarget = VIDEO_TARGETS.includes(dst) && dst !== 'gif';
+            const bps = `${item.options.audioBitrate || 192}k`;
+
+            let args = [];
+            if (isAudioInput && isVideoTarget) {
+                args = ['-f', 'lavfi', '-i', 'color=c=0x121317:s=1280x720:r=1', '-i', inFile, '-shortest'];
+                if (dst === 'webm') {
+                    args.push('-c:v', 'libvpx', '-b:v', '400k', '-c:a', 'libvorbis', outFile);
+                } else {
+                    args.push('-c:v', 'libx264', '-tune', 'stillimage', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', bps, outFile);
+                }
+            } else {
+                args = ['-i', inFile];
+                if (dst === 'mp3') {
+                    args.push('-vn', '-c:a', 'libmp3lame', '-b:a', bps, outFile);
+                } else if (dst === 'wav') {
+                    args.push('-vn', '-c:a', 'pcm_s16le', outFile);
+                } else if (dst === 'aac') {
+                    args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'adts', outFile);
+                } else if (dst === 'm4a') {
+                    args.push('-vn', '-c:a', 'aac', '-b:a', bps, '-f', 'ipod', outFile);
+                } else if (dst === 'flac') {
+                    args.push('-vn', '-c:a', 'flac', outFile);
+                } else if (dst === 'aiff') {
+                    args.push('-vn', '-c:a', 'pcm_s16be', '-f', 'aiff', outFile);
+                } else if (dst === 'ogg') {
+                    args.push('-vn', '-c:a', 'libvorbis', '-q:a', '5', outFile);
+                } else if (dst === 'opus') {
+                    args.push('-vn', '-c:a', 'libopus', '-b:a', bps, outFile);
+                } else if (dst === 'wma') {
+                    args.push('-vn', '-c:a', 'wmav2', '-b:a', bps, '-f', 'asf', outFile);
+                } else if (dst === 'gif') {
+                    args.push('-vf', 'fps=12,scale=480:-1:flags=lanczos', outFile);
+                } else if (dst === 'webm') {
+                    args.push('-c:v', 'libvpx', '-crf', '30', '-b:v', '1M', '-c:a', 'libvorbis', outFile);
+                } else if (dst === 'mp4' || dst === 'mov' || dst === 'mkv') {
+                    args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', bps, outFile);
+                } else if (dst === 'avi') {
+                    args.push('-c:v', 'mpeg4', '-q:v', '5', '-c:a', 'libmp3lame', '-b:a', bps, outFile);
+                } else if (dst === 'flv') {
+                    args.push('-c:v', 'flv1', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', bps, outFile);
+                } else {
+                    args.push(outFile);
+                }
+            }
+
+            const exitCode = await ff.exec(args);
+            if (exitCode !== 0) {
+                const logStr = (state.ffmpegLogTail || []).join('\n');
+                if (/does not contain any stream|Output file #0 does not contain/i.test(logStr)) {
+                    throw new Error('This video file has no audio track to extract.');
+                }
+                throw new Error(`FFmpeg conversion error (code ${exitCode})`);
+            }
+
+            const data = await ff.readFile(outFile);
+            const mimeMap = {
+                mp4: 'video/mp4',
+                webm: 'video/webm',
+                mov: 'video/quicktime',
+                mkv: 'video/x-matroska',
+                avi: 'video/x-msvideo',
+                flv: 'video/x-flv',
+                gif: 'image/gif',
+                mp3: 'audio/mpeg',
+                wav: 'audio/wav',
+                aac: 'audio/aac',
+                m4a: 'audio/mp4',
+                flac: 'audio/flac',
+                aiff: 'audio/aiff',
+                ogg: 'audio/ogg',
+                opus: 'audio/opus',
+                wma: 'audio/x-ms-wma'
+            };
+            return new Blob([data.buffer], { type: mimeMap[dst] || 'application/octet-stream' });
+        } finally {
+            ff.off('progress', onProgress);
+            try { await ff.deleteFile(inFile); } catch (_) {}
+            try { await ff.deleteFile(outFile); } catch (_) {}
+        }
     }
 
     async function captureVideoFrame(item, dst) {
